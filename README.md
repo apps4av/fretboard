@@ -121,3 +121,4 @@ string length is divided by the twelfth root of two, which puts the twelfth fret
 at the halfway point. Drawn exactly, the top frets get tight for a labelled dot,
 so the layout blends a little uniform spacing into the true spacing. The neck
 keeps the taper of a real one while fret 12 stays readable.
+# fretboard
