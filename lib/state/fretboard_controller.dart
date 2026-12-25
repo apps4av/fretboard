@@ -22,7 +22,7 @@ class FretboardController extends ChangeNotifier {
   Tuning _tuning = standardTuning;
   NoteLabel _labelStyle = NoteLabel.noteName;
   bool _leftHanded = false;
-  int _fretCount = 22;
+  int _fretCount = 12;
   FretboardNote? _focusedNote;
 
   NoteSet? _cachedNoteSet;

@@ -13,7 +13,6 @@ class FretboardPainter extends CustomPainter {
     required this.fretboard,
     required this.noteSet,
     required this.labelStyle,
-    required this.orientation,
     required this.leftHanded,
     required this.focusedNote,
   });
@@ -21,7 +20,6 @@ class FretboardPainter extends CustomPainter {
   final Fretboard fretboard;
   final NoteSet noteSet;
   final NoteLabel labelStyle;
-  final FretboardOrientation orientation;
   final bool leftHanded;
   final FretboardNote? focusedNote;
 
@@ -31,7 +29,6 @@ class FretboardPainter extends CustomPainter {
       size: size,
       stringCount: fretboard.stringCount,
       fretCount: fretboard.fretCount,
-      orientation: orientation,
       leftHanded: leftHanded,
     );
 
@@ -45,26 +42,27 @@ class FretboardPainter extends CustomPainter {
 
   void _paintNeck(Canvas canvas, FretboardGeometry geometry) {
     final Rect neck = geometry.neckRect;
-    final RRect rounded = RRect.fromRectAndRadius(neck, const Radius.circular(6));
+    final RRect rounded =
+        RRect.fromRectAndRadius(neck, const Radius.circular(6));
 
     // Shade across the strings so the board reads as a curved surface.
     final Paint wood = Paint()
-      ..shader = LinearGradient(
-        begin: geometry.isVertical ? Alignment.centerLeft : Alignment.topCenter,
-        end: geometry.isVertical ? Alignment.centerRight : Alignment.bottomCenter,
-        colors: const <Color>[
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: <Color>[
           FretboardColors.neckDark,
           FretboardColors.neckLight,
           FretboardColors.neckMid,
           FretboardColors.neckDark,
         ],
-        stops: const <double>[0.0, 0.3, 0.72, 1.0],
+        stops: <double>[0.0, 0.3, 0.72, 1.0],
       ).createShader(neck);
     canvas.drawRRect(rounded, wood);
 
     canvas.save();
     canvas.clipRRect(rounded);
-    _paintGrain(canvas, geometry, neck);
+    _paintGrain(canvas, neck);
     canvas.restore();
 
     canvas.drawRRect(
@@ -78,21 +76,14 @@ class FretboardPainter extends CustomPainter {
 
   /// Faint streaks along the neck, to keep the wood from looking like flat
   /// paint. The offsets are fixed so the grain does not crawl between frames.
-  void _paintGrain(Canvas canvas, FretboardGeometry geometry, Rect neck) {
+  void _paintGrain(Canvas canvas, Rect neck) {
     final math.Random random = math.Random(7);
     final Paint paint = Paint()..strokeWidth = 1;
     for (int line = 0; line < 60; line++) {
-      final double position = random.nextDouble();
-      final double alpha = 0.03 + random.nextDouble() * 0.05;
+      final double y = neck.top + neck.height * random.nextDouble();
       paint.color = (random.nextBool() ? Colors.black : Colors.white)
-          .withValues(alpha: alpha);
-      if (geometry.isVertical) {
-        final double x = neck.left + neck.width * position;
-        canvas.drawLine(Offset(x, neck.top), Offset(x, neck.bottom), paint);
-      } else {
-        final double y = neck.top + neck.height * position;
-        canvas.drawLine(Offset(neck.left, y), Offset(neck.right, y), paint);
-      }
+          .withValues(alpha: 0.03 + random.nextDouble() * 0.05);
+      canvas.drawLine(Offset(neck.left, y), Offset(neck.right, y), paint);
     }
   }
 
@@ -101,36 +92,24 @@ class FretboardPainter extends CustomPainter {
       ..color = FretboardColors.inlay.withValues(alpha: 0.5);
     final double inlayRadius =
         math.min(geometry.stringSpacing * 0.17, 7.0).clamp(2.5, 7.0);
+    final double center = (geometry.stringCoordinate(0) +
+            geometry.stringCoordinate(fretboard.stringCount - 1)) /
+        2;
 
     for (int fret = 1; fret <= fretboard.fretCount; fret++) {
       final bool isDouble = doubleInlayFrets.contains(fret);
       if (!isDouble && !singleInlayFrets.contains(fret)) continue;
 
-      final double lengthCoord =
+      final double x =
           geometry.lengthCoordinate(geometry.noteFretFraction(fret));
-      final double center = geometry.stringCoordinate(0) +
-          (geometry.stringCoordinate(fretboard.stringCount - 1) -
-                  geometry.stringCoordinate(0)) /
-              2;
 
       if (isDouble) {
         final double gap = geometry.stringSpacing * 1.3;
         for (final double offset in <double>[-gap, gap]) {
-          canvas.drawCircle(
-            geometry.pointAt(
-              lengthCoord: lengthCoord,
-              breadthCoord: center + offset,
-            ),
-            inlayRadius,
-            paint,
-          );
+          canvas.drawCircle(Offset(x, center + offset), inlayRadius, paint);
         }
       } else {
-        canvas.drawCircle(
-          geometry.pointAt(lengthCoord: lengthCoord, breadthCoord: center),
-          inlayRadius,
-          paint,
-        );
+        canvas.drawCircle(Offset(x, center), inlayRadius, paint);
       }
     }
   }
@@ -139,33 +118,20 @@ class FretboardPainter extends CustomPainter {
     final Rect neck = geometry.neckRect;
 
     for (int fret = 1; fret <= fretboard.fretCount; fret++) {
-      final double coord = geometry.lengthCoordinate(geometry.fretFraction(fret));
-      final Offset start = geometry.pointAt(
-        lengthCoord: coord,
-        breadthCoord: geometry.isVertical ? neck.left : neck.top,
-      );
-      final Offset end = geometry.pointAt(
-        lengthCoord: coord,
-        breadthCoord: geometry.isVertical ? neck.right : neck.bottom,
-      );
+      final double x =
+          geometry.lengthCoordinate(geometry.fretFraction(fret));
 
       // A dark line just behind the wire gives the fret a little relief.
       canvas.drawLine(
-        start.translate(
-          geometry.isVertical ? 0 : -1.2,
-          geometry.isVertical ? -1.2 : 0,
-        ),
-        end.translate(
-          geometry.isVertical ? 0 : -1.2,
-          geometry.isVertical ? -1.2 : 0,
-        ),
+        Offset(x - 1.2, neck.top),
+        Offset(x - 1.2, neck.bottom),
         Paint()
           ..strokeWidth = 1.6
           ..color = Colors.black.withValues(alpha: 0.35),
       );
       canvas.drawLine(
-        start,
-        end,
+        Offset(x, neck.top),
+        Offset(x, neck.bottom),
         Paint()
           ..strokeWidth = 1.8
           ..color = FretboardColors.fretWire.withValues(alpha: 0.85),
@@ -173,18 +139,10 @@ class FretboardPainter extends CustomPainter {
     }
 
     // The nut is a thicker bone-colored bar at fret 0.
-    final double nutCoord = geometry.lengthCoordinate(0);
-    final Offset nutStart = geometry.pointAt(
-      lengthCoord: nutCoord,
-      breadthCoord: geometry.isVertical ? neck.left : neck.top,
-    );
-    final Offset nutEnd = geometry.pointAt(
-      lengthCoord: nutCoord,
-      breadthCoord: geometry.isVertical ? neck.right : neck.bottom,
-    );
+    final double nutX = geometry.lengthCoordinate(0);
     canvas.drawLine(
-      nutStart,
-      nutEnd,
+      Offset(nutX, neck.top),
+      Offset(nutX, neck.bottom),
       Paint()
         ..strokeWidth = 6
         ..strokeCap = StrokeCap.square
@@ -195,27 +153,19 @@ class FretboardPainter extends CustomPainter {
   void _paintStrings(Canvas canvas, FretboardGeometry geometry) {
     final Rect neck = geometry.neckRect;
     for (int index = 0; index < fretboard.stringCount; index++) {
-      final double breadthCoord = geometry.stringCoordinate(index);
+      final double y = geometry.stringCoordinate(index);
       final double thickness = geometry.stringThickness(index);
-      final Offset start = geometry.pointAt(
-        lengthCoord: geometry.isVertical ? neck.top : neck.left,
-        breadthCoord: breadthCoord,
-      );
-      final Offset end = geometry.pointAt(
-        lengthCoord: geometry.isVertical ? neck.bottom : neck.right,
-        breadthCoord: breadthCoord,
-      );
 
       canvas.drawLine(
-        start.translate(1.2, 1.2),
-        end.translate(1.2, 1.2),
+        Offset(neck.left, y + 1.2),
+        Offset(neck.right, y + 1.2),
         Paint()
           ..strokeWidth = thickness
           ..color = Colors.black.withValues(alpha: 0.35),
       );
       canvas.drawLine(
-        start,
-        end,
+        Offset(neck.left, y),
+        Offset(neck.right, y),
         Paint()
           ..strokeWidth = thickness
           ..shader = LinearGradient(
@@ -232,33 +182,30 @@ class FretboardPainter extends CustomPainter {
 
   void _paintFretNumbers(Canvas canvas, FretboardGeometry geometry) {
     final double fontSize =
-        (geometry.numberLane * 0.42).clamp(8.0, 12.0).toDouble();
+        (geometry.numberLane * 0.55).clamp(9.0, 13.0).toDouble();
 
     for (int fret = 1; fret <= fretboard.fretCount; fret++) {
-      final bool marked = singleInlayFrets.contains(fret) ||
-          doubleInlayFrets.contains(fret);
-      final double lengthCoord =
+      final bool marked =
+          singleInlayFrets.contains(fret) || doubleInlayFrets.contains(fret);
+      final double x =
           geometry.lengthCoordinate(geometry.noteFretFraction(fret));
 
       final TextPainter painter = _textPainter(
         '$fret',
         TextStyle(
-          color: marked
-              ? FretboardColors.textSecondary
-              : FretboardColors.textMuted,
+          color:
+              marked ? FretboardColors.textSecondary : FretboardColors.textMuted,
           fontSize: fontSize,
           fontWeight: marked ? FontWeight.w700 : FontWeight.w500,
           fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
         ),
       );
 
-      // Numbers sit in the lane beside the neck, centered on their fret.
-      final Offset center = geometry.isVertical
-          ? Offset(geometry.numberLane / 2, lengthCoord)
-          : Offset(lengthCoord, geometry.numberLane / 2);
+      // Numbers sit in the lane above the neck, centered on their fret.
       painter.paint(
         canvas,
-        center - Offset(painter.width / 2, painter.height / 2),
+        Offset(x, geometry.numberLane / 2) -
+            Offset(painter.width / 2, painter.height / 2),
       );
     }
   }
@@ -336,9 +283,8 @@ class FretboardPainter extends CustomPainter {
       );
     }
 
-    final String text = note.isInSet
-        ? note.label(labelStyle)
-        : note.pitch.note.name;
+    final String text =
+        note.isInSet ? note.label(labelStyle) : note.pitch.note.name;
     if (text.isEmpty) return;
     _paintLabel(canvas, center, radius, text, textColor);
   }
@@ -353,28 +299,12 @@ class FretboardPainter extends CustomPainter {
     Color color,
   ) {
     double fontSize = radius * 0.98;
-    TextPainter painter = _textPainter(
-      text,
-      TextStyle(
-        color: color,
-        fontSize: fontSize,
-        fontWeight: FontWeight.w800,
-        height: 1,
-      ),
-    );
+    TextPainter painter = _textPainter(text, _labelStyle(fontSize, color));
 
     final double available = radius * 1.72;
     if (painter.width > available) {
       fontSize *= available / painter.width;
-      painter = _textPainter(
-        text,
-        TextStyle(
-          color: color,
-          fontSize: fontSize,
-          fontWeight: FontWeight.w800,
-          height: 1,
-        ),
-      );
+      painter = _textPainter(text, _labelStyle(fontSize, color));
     }
 
     painter.paint(
@@ -382,6 +312,13 @@ class FretboardPainter extends CustomPainter {
       center - Offset(painter.width / 2, painter.height / 2),
     );
   }
+
+  TextStyle _labelStyle(double fontSize, Color color) => TextStyle(
+        color: color,
+        fontSize: fontSize,
+        fontWeight: FontWeight.w800,
+        height: 1,
+      );
 
   TextPainter _textPainter(String text, TextStyle style) => TextPainter(
         text: TextSpan(text: text, style: style),
@@ -395,7 +332,6 @@ class FretboardPainter extends CustomPainter {
       old.fretboard.fretCount != fretboard.fretCount ||
       !identical(old.noteSet, noteSet) ||
       old.labelStyle != labelStyle ||
-      old.orientation != orientation ||
       old.leftHanded != leftHanded ||
       old.focusedNote?.stringIndex != focusedNote?.stringIndex ||
       old.focusedNote?.fret != focusedNote?.fret;

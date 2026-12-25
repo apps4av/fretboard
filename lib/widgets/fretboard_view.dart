@@ -6,14 +6,9 @@ import 'fretboard_painter.dart';
 
 /// The neck itself: a painted fretboard that reports taps back as positions.
 class FretboardView extends StatelessWidget {
-  const FretboardView({
-    super.key,
-    required this.controller,
-    required this.orientation,
-  });
+  const FretboardView({super.key, required this.controller});
 
   final FretboardController controller;
-  final FretboardOrientation orientation;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +19,6 @@ class FretboardView extends StatelessWidget {
           size: size,
           stringCount: controller.fretboard.stringCount,
           fretCount: controller.fretboard.fretCount,
-          orientation: orientation,
           leftHanded: controller.leftHanded,
         );
 
@@ -42,7 +36,6 @@ class FretboardView extends StatelessWidget {
               fretboard: controller.fretboard,
               noteSet: controller.noteSet,
               labelStyle: controller.labelStyle,
-              orientation: orientation,
               leftHanded: controller.leftHanded,
               focusedNote: controller.focusedNote,
             ),

@@ -17,7 +17,7 @@ void main() {
   const Size desktop = Size(1280, 800);
 
   group('the app opens on A minor pentatonic in standard tuning', () {
-    testWidgets('on a phone, with the neck running down the screen',
+    testWidgets('on a phone, with the controls stacked below the neck',
         (WidgetTester tester) async {
       await pumpApp(tester, phonePortrait);
       expect(find.text('A Minor Pentatonic'), findsOneWidget);
@@ -119,7 +119,7 @@ void main() {
       expect(controller.selectionName, 'A Minor Pentatonic');
       expect(controller.noteSet.noteSummary, 'A C D E G');
       expect(controller.tuning.name, 'Standard');
-      expect(controller.fretboard.fretCount, 22);
+      expect(controller.fretboard.fretCount, 12);
     });
 
     test('changing the root keeps the scale', () {

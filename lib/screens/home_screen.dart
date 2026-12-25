@@ -4,14 +4,13 @@ import '../music/music.dart';
 import '../state/fretboard_controller.dart';
 import '../theme.dart';
 import '../widgets/controls.dart';
-import '../widgets/fretboard_geometry.dart';
 import '../widgets/fretboard_view.dart';
 
 /// The single screen of the app: a header, the neck, and the controls.
 ///
-/// Portrait stacks the controls under a neck that runs down the screen, the
-/// way you see your own guitar. Anything wider puts the controls in a side
-/// panel and lays the neck out side on.
+/// The neck always lies side on, with the low E along the bottom. Portrait
+/// stacks the controls underneath it; anything wider moves them into a side
+/// panel so the neck gets the full width.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.controller});
 
@@ -48,11 +47,8 @@ class HomeScreen extends StatelessWidget {
         _Header(controller: controller, compact: true),
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 4, 14, 10),
-            child: FretboardView(
-              controller: controller,
-              orientation: FretboardOrientation.vertical,
-            ),
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+            child: FretboardView(controller: controller),
           ),
         ),
         Container(
@@ -93,10 +89,7 @@ class HomeScreen extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                  child: FretboardView(
-                    controller: controller,
-                    orientation: FretboardOrientation.horizontal,
-                  ),
+                  child: FretboardView(controller: controller),
                 ),
               ),
             ],

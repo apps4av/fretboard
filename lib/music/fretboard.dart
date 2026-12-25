@@ -68,11 +68,12 @@ const Set<int> doubleInlayFrets = <int>{12, 24};
 /// A neck with a tuning and a fret count, which maps a [NoteSet] onto
 /// positions.
 class Fretboard {
-  const Fretboard({required this.tuning, this.fretCount = 22});
+  const Fretboard({required this.tuning, this.fretCount = 12});
 
   final Tuning tuning;
 
-  /// Number of frets past the nut, so 22 gives frets 0 through 22.
+  /// Number of frets past the nut, so 12 gives frets 0 through 12 — one full
+  /// octave, where every shape repeats.
   final int fretCount;
 
   int get stringCount => tuning.stringCount;

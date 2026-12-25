@@ -8,9 +8,11 @@ Phone first, for iOS and Android, and it runs in a desktop browser too.
 
 ## What it does
 
-- **A neck drawn to scale.** Six strings and 22 frets, with proportional fret
-  spacing, a bone nut, position inlays, fret numbers and strings that thicken
-  towards the low E.
+- **A neck drawn to scale.** Six strings and 12 frets — one full octave, after
+  which every shape repeats — laid out side on with the nut at the left, the low
+  E along the bottom and the high E along the top. Proportional fret spacing, a
+  bone nut, position inlays, fret numbers and strings that thicken towards the
+  low E.
 - **Scales and chords.** 14 scales — major, natural minor, the five other modes,
   major and minor pentatonic, major and minor blues, harmonic and melodic minor,
   whole tone — and 22 chord qualities from triads and sevenths through ninths
@@ -19,13 +21,11 @@ Phone first, for iOS and Android, and it runs in a desktop browser too.
   to see where the b3 and the b7 sit, or clear the labels entirely.
 - **Eight tunings.** Standard, drop D, open G, half step down, full step down,
   DADGAD, open D and open E. The shapes follow the tuning.
-- **Left-handed mode.** Mirrors the neck: face on the strings swap sides, side
-  on the nut swaps ends.
+- **Left-handed mode.** Mirrors the neck, putting the nut on the right.
 - **Tap any position** to read back the string, fret, pitch and the degree it
   plays in the current selection.
-- **Responsive.** Portrait runs the neck down the screen the way you see your
-  own guitar, with the controls below. Landscape and desktop lay the neck out
-  side on with the controls in a side panel.
+- **Responsive.** Portrait stacks the controls under the neck; landscape and
+  desktop move them into a side panel so the neck gets the full width.
 
 ## Running it
 
@@ -70,7 +70,7 @@ python3 -m http.server 8080 --directory build/web
 flutter test
 ```
 
-118 tests cover the music theory, the neck geometry and the screen itself.
+119 tests cover the music theory, the neck geometry and the screen itself.
 
 ## How the code is laid out
 
@@ -93,6 +93,7 @@ lib/
     pickers.dart              Bottom-sheet pickers
   screens/
     home_screen.dart  Responsive layout and header
+
   state/
     fretboard_controller.dart  What the user has selected
   theme.dart          Colors and text styles
@@ -116,7 +117,7 @@ know how many letters they sit above the root, and the accidental follows.
 ### A note on fret spacing
 
 Real fret spacing shrinks geometrically — each fret sits where the remaining
-string length is divided by the twelfth root of two. Over 22 frets that leaves
-the top frets far too narrow to hold a labelled dot, so the layout blends a
-little uniform spacing into the true spacing. The neck keeps the taper of a real
-one while fret 22 stays readable.
+string length is divided by the twelfth root of two, which puts the twelfth fret
+at the halfway point. Drawn exactly, the top frets get tight for a labelled dot,
+so the layout blends a little uniform spacing into the true spacing. The neck
+keeps the taper of a real one while fret 12 stays readable.

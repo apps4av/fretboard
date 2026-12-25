@@ -8,14 +8,24 @@ void main() {
   group('Fretboard', () {
     final Fretboard board = Fretboard(tuning: standardTuning);
 
-    test('covers every fret from the nut up, on every string', () {
-      expect(board.allNotes(null).length, 6 * 23);
+    test('covers one octave from the nut up, on every string', () {
+      expect(board.fretCount, 12);
+      expect(board.allNotes(null).length, 6 * 13);
       expect(board.stringCount, 6);
     });
 
     test('names the pitch at a position', () {
       expect(board.noteAt(0, 5, null).pitch.toString(), 'A2');
       expect(board.noteAt(5, 0, null).pitch.toString(), 'E4');
+    });
+
+    test('the twelfth fret is an octave above the open string', () {
+      for (int string = 0; string < board.stringCount; string++) {
+        expect(
+          board.noteAt(string, 12, null).pitch.midi,
+          board.noteAt(string, 0, null).pitch.midi + 12,
+        );
+      }
     });
 
     test('marks notes inside the set and leaves the rest alone', () {
@@ -45,29 +55,25 @@ void main() {
           .toList();
       // Frets 0 through 11 hold one full octave of the five-note scale:
       // E, G, A, C and D on the low E string.
-      final List<int> firstOctave = onLowE
-          .map((FretboardNote note) => note.fret)
-          .where((int fret) => fret < 12)
+      final List<FretboardNote> firstOctave = onLowE
+          .where((FretboardNote note) => note.fret < 12)
           .toList();
-      expect(firstOctave, <int>[0, 3, 5, 8, 10]);
+      expect(firstOctave.map((FretboardNote note) => note.fret),
+          <int>[0, 3, 5, 8, 10]);
       expect(
-        onLowE
-            .where((FretboardNote note) => note.fret < 12)
-            .map((FretboardNote note) => note.spelledNote.name),
+        firstOctave.map((FretboardNote note) => note.spelledNote.name),
         <String>['E', 'G', 'A', 'C', 'D'],
       );
     });
 
-    test('the pattern repeats an octave higher', () {
+    test('the open string note returns at the twelfth fret', () {
       final List<int> frets = board
           .notesIn(aMinorPentatonic)
           .where((FretboardNote note) => note.stringIndex == 0)
           .map((FretboardNote note) => note.fret)
           .toList();
-      for (final int fret in frets.where((int fret) => fret <= 10)) {
-        expect(frets.contains(fret + 12), isTrue,
-            reason: 'fret ${fret + 12} should repeat fret $fret');
-      }
+      expect(frets.first, 0);
+      expect(frets.last, 12);
     });
 
     test('open strings are reported as fret 0', () {
@@ -85,32 +91,51 @@ void main() {
       expect(note.label(NoteLabel.none), '');
     });
 
-    test('a shorter neck reports fewer positions', () {
-      final Fretboard short = Fretboard(tuning: standardTuning, fretCount: 12);
-      expect(short.allNotes(null).length, 6 * 13);
+    test('a longer neck reports more positions', () {
+      final Fretboard long = Fretboard(tuning: standardTuning, fretCount: 22);
+      expect(long.allNotes(null).length, 6 * 23);
       expect(
-        short.notesIn(aMinorPentatonic).every((FretboardNote n) => n.fret <= 12),
-        isTrue,
+        long.notesIn(aMinorPentatonic).length,
+        greaterThan(board.notesIn(aMinorPentatonic).length),
       );
     });
 
-    test('lowestRootFret finds the root on the lowest string', () {
-      expect(board.lowestRootFret(aMinorPentatonic), 5);
-      expect(board.lowestRootFret(aMinorPentatonic, minimumFret: 6), 17);
-    });
-  });
-
-  group('tuning changes move the shapes', () {
-    test('drop D shifts the sixth string pattern up two frets', () {
-      final Fretboard standard = Fretboard(tuning: standardTuning);
-      final Fretboard dropD = Fretboard(tuning: dropDTuning);
-
-      List<int> sixthStringFrets(Fretboard board) => board
+    test('the pattern repeats an octave higher on a longer neck', () {
+      final Fretboard long = Fretboard(tuning: standardTuning, fretCount: 24);
+      final List<int> frets = long
           .notesIn(aMinorPentatonic)
           .where((FretboardNote note) => note.stringIndex == 0)
           .map((FretboardNote note) => note.fret)
           .toList();
+      for (final int fret in frets.where((int fret) => fret <= 12)) {
+        expect(frets.contains(fret + 12), isTrue,
+            reason: 'fret ${fret + 12} should repeat fret $fret');
+      }
+    });
 
+    test('lowestRootFret finds the root on the lowest string', () {
+      expect(board.lowestRootFret(aMinorPentatonic), 5);
+      // The next root up is fret 17, past the end of a twelve-fret neck.
+      expect(board.lowestRootFret(aMinorPentatonic, minimumFret: 6), isNull);
+      expect(
+        Fretboard(tuning: standardTuning, fretCount: 22)
+            .lowestRootFret(aMinorPentatonic, minimumFret: 6),
+        17,
+      );
+    });
+  });
+
+  group('tuning changes move the shapes', () {
+    final Fretboard standard = Fretboard(tuning: standardTuning);
+    final Fretboard dropD = Fretboard(tuning: dropDTuning);
+
+    List<int> sixthStringFrets(Fretboard board) => board
+        .notesIn(aMinorPentatonic)
+        .where((FretboardNote note) => note.stringIndex == 0)
+        .map((FretboardNote note) => note.fret)
+        .toList();
+
+    test('drop D shifts the sixth string pattern up two frets', () {
       final List<int> inStandard = sixthStringFrets(standard);
       final List<int> inDropD = sixthStringFrets(dropD);
 
@@ -118,23 +143,18 @@ void main() {
       expect(inDropD.where((int fret) => fret < 12), <int>[0, 2, 5, 7, 10]);
 
       // Lowering the string by a whole step moves each note two frets higher.
-      for (final int fret in inStandard.where((int fret) => fret <= 20)) {
+      for (final int fret in inStandard.where((int fret) => fret <= 10)) {
         expect(inDropD.contains(fret + 2), isTrue,
             reason: 'standard fret $fret should sit at ${fret + 2} in drop D');
       }
     });
 
     test('drop D roots on the sixth string land two frets higher', () {
-      final Fretboard standard = Fretboard(tuning: standardTuning);
-      final Fretboard dropD = Fretboard(tuning: dropDTuning);
       expect(standard.lowestRootFret(aMinorPentatonic), 5);
       expect(dropD.lowestRootFret(aMinorPentatonic), 7);
     });
 
     test('the five higher strings are untouched by drop D', () {
-      final Fretboard standard = Fretboard(tuning: standardTuning);
-      final Fretboard dropD = Fretboard(tuning: dropDTuning);
-
       List<String> positions(Fretboard board) => board
           .notesIn(aMinorPentatonic)
           .where((FretboardNote note) => note.stringIndex > 0)
@@ -145,11 +165,9 @@ void main() {
     });
 
     test('half step down moves every position up one fret', () {
-      final Fretboard standard = Fretboard(tuning: standardTuning);
       final Fretboard halfDown = Fretboard(tuning: halfStepDownTuning);
-
       for (int string = 0; string < 6; string++) {
-        for (int fret = 0; fret < 22; fret++) {
+        for (int fret = 0; fret < 12; fret++) {
           expect(
             halfDown.noteAt(string, fret + 1, null).pitch.midi,
             standard.noteAt(string, fret, null).pitch.midi,
@@ -161,7 +179,7 @@ void main() {
 
   group('inlay markers', () {
     test('sit on the frets players expect', () {
-      expect(singleInlayFrets, containsAll(<int>[3, 5, 7, 9, 15, 17, 19, 21]));
+      expect(singleInlayFrets, containsAll(<int>[3, 5, 7, 9]));
       expect(doubleInlayFrets, contains(12));
       expect(singleInlayFrets.intersection(doubleInlayFrets), isEmpty);
     });

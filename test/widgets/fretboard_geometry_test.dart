@@ -4,16 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fretboard/widgets/fretboard_geometry.dart';
 
 FretboardGeometry geometryFor({
-  Size size = const Size(400, 700),
-  FretboardOrientation orientation = FretboardOrientation.vertical,
+  Size size = const Size(700, 420),
   bool leftHanded = false,
-  int fretCount = 22,
+  int fretCount = 12,
 }) =>
     FretboardGeometry(
       size: size,
       stringCount: 6,
       fretCount: fretCount,
-      orientation: orientation,
       leftHanded: leftHanded,
     );
 
@@ -23,12 +21,12 @@ void main() {
 
     test('the nut is at the start and the last fret at the end', () {
       expect(geometry.fretFraction(0), 0);
-      expect(geometry.fretFraction(22), closeTo(1, 1e-9));
+      expect(geometry.fretFraction(12), closeTo(1, 1e-9));
     });
 
     test('frets get closer together up the neck', () {
       double previous = double.infinity;
-      for (int fret = 1; fret <= 22; fret++) {
+      for (int fret = 1; fret <= 12; fret++) {
         final double width = geometry.fretBandWidth(fret);
         expect(width, lessThan(previous),
             reason: 'fret $fret should be narrower than the one below');
@@ -36,20 +34,20 @@ void main() {
       }
     });
 
-    test('the low frets are clearly wider than the high ones', () {
+    test('the twelfth fret is clearly narrower than the first', () {
       expect(
-        geometry.fretBandWidth(1),
-        greaterThan(geometry.fretBandWidth(22) * 1.5),
+        geometry.fretBandWidth(12),
+        lessThan(geometry.fretBandWidth(1) * 0.8),
       );
     });
 
     test('even the top fret stays wide enough to hold a dot', () {
-      expect(geometry.fretBandWidth(22), greaterThan(12));
-      expect(geometry.dotRadius(22), greaterThanOrEqualTo(7));
+      expect(geometry.fretBandWidth(12), greaterThan(20));
+      expect(geometry.dotRadius(12), greaterThanOrEqualTo(7));
     });
 
     test('a fretted note sits between its fret and the one below', () {
-      for (int fret = 1; fret <= 22; fret++) {
+      for (int fret = 1; fret <= 12; fret++) {
         expect(geometry.noteFretFraction(fret),
             greaterThan(geometry.fretFraction(fret - 1)));
         expect(geometry.noteFretFraction(fret),
@@ -58,93 +56,67 @@ void main() {
     });
   });
 
-  group('vertical layout', () {
+  group('layout', () {
     final FretboardGeometry geometry = geometryFor();
 
-    test('runs down the screen with the nut at the top', () {
-      expect(geometry.isVertical, isTrue);
-      expect(geometry.lengthCoordinate(0), lessThan(geometry.lengthCoordinate(1)));
+    test('the neck runs across the screen with the nut on the left', () {
+      expect(geometry.lengthCoordinate(0),
+          lessThan(geometry.lengthCoordinate(1)));
       expect(geometry.lengthCoordinate(0), geometry.openLane);
     });
 
-    test('the low string is on the left', () {
-      expect(geometry.stringCoordinate(0), lessThan(geometry.stringCoordinate(5)));
+    test('the low E is at the bottom and the high E at the top', () {
+      expect(geometry.stringCoordinate(0),
+          greaterThan(geometry.stringCoordinate(5)));
+      expect(geometry.stringCoordinate(0), greaterThan(geometry.size.height / 2));
+      expect(geometry.stringCoordinate(5), lessThan(geometry.size.height / 2));
     });
 
     test('strings are evenly spaced and inside the neck', () {
       for (int index = 1; index < 6; index++) {
         expect(
-          geometry.stringCoordinate(index) - geometry.stringCoordinate(index - 1),
+          geometry.stringCoordinate(index - 1) -
+              geometry.stringCoordinate(index),
           closeTo(geometry.stringSpacing, 1e-9),
         );
       }
-      expect(geometry.stringCoordinate(0), greaterThan(geometry.neckRect.left));
-      expect(geometry.stringCoordinate(5), lessThan(geometry.neckRect.right));
+      expect(geometry.stringCoordinate(5), greaterThan(geometry.neckRect.top));
+      expect(geometry.stringCoordinate(0), lessThan(geometry.neckRect.bottom));
+    });
+
+    test('frets move right along the neck at a fixed height per string', () {
+      final Offset fifth = geometry.noteCenter(0, 5);
+      final Offset twelfth = geometry.noteCenter(0, 12);
+      expect(fifth.dx, lessThan(twelfth.dx));
+      expect(fifth.dy, closeTo(twelfth.dy, 1e-9));
     });
 
     test('open strings are placed before the nut', () {
       final Offset open = geometry.noteCenter(0, 0);
-      final Offset firstFret = geometry.noteCenter(0, 1);
-      expect(open.dy, lessThan(geometry.lengthCoordinate(0)));
-      expect(open.dy, lessThan(firstFret.dy));
-      expect(open.dy, greaterThan(0));
+      expect(open.dx, lessThan(geometry.lengthCoordinate(0)));
+      expect(open.dx, lessThan(geometry.noteCenter(0, 1).dx));
+      expect(open.dx, greaterThan(0));
     });
 
-    test('the neck leaves room for the fret numbers', () {
-      expect(geometry.neckRect.left, geometry.numberLane);
-      expect(geometry.neckRect.width, geometry.neckBreadth);
-    });
-  });
-
-  group('horizontal layout', () {
-    final FretboardGeometry geometry =
-        geometryFor(size: const Size(900, 420), orientation: FretboardOrientation.horizontal);
-
-    test('runs across the screen with the nut on the left', () {
-      expect(geometry.isVertical, isFalse);
-      expect(geometry.lengthCoordinate(0), lessThan(geometry.lengthCoordinate(1)));
-    });
-
-    test('the low string is at the bottom', () {
-      expect(geometry.stringCoordinate(0), greaterThan(geometry.stringCoordinate(5)));
-    });
-
-    test('points map onto the x axis for frets', () {
-      final Offset fifthFret = geometry.noteCenter(0, 5);
-      final Offset twelfthFret = geometry.noteCenter(0, 12);
-      expect(fifthFret.dx, lessThan(twelfthFret.dx));
-      expect(fifthFret.dy, closeTo(twelfthFret.dy, 1e-9));
+    test('the neck leaves room above it for the fret numbers', () {
+      expect(geometry.neckRect.top, geometry.numberLane);
+      expect(geometry.neckRect.height, geometry.neckBreadth);
     });
   });
 
-  group('left-handed necks mirror the right-handed ones', () {
-    test('seen face on, the strings swap sides', () {
-      final FretboardGeometry right = geometryFor();
-      final FretboardGeometry left = geometryFor(leftHanded: true);
+  group('a left-handed neck mirrors the right-handed one', () {
+    final FretboardGeometry right = geometryFor();
+    final FretboardGeometry left = geometryFor(leftHanded: true);
 
-      expect(left.stringCoordinate(0), greaterThan(left.stringCoordinate(5)));
-      expect(
-        left.stringCoordinate(0),
-        closeTo(right.stringCoordinate(5), 1e-9),
-      );
-      // The nut stays at the top either way.
-      expect(left.lengthCoordinate(0), right.lengthCoordinate(0));
-    });
-
-    test('seen side on, the nut swaps ends and the strings stay put', () {
-      final FretboardGeometry right = geometryFor(
-        size: const Size(900, 420),
-        orientation: FretboardOrientation.horizontal,
-      );
-      final FretboardGeometry left = geometryFor(
-        size: const Size(900, 420),
-        orientation: FretboardOrientation.horizontal,
-        leftHanded: true,
-      );
-
+    test('the nut swaps to the right', () {
       expect(left.lengthCoordinate(0), greaterThan(left.lengthCoordinate(1)));
-      expect(left.stringCoordinate(0), right.stringCoordinate(0));
       expect(left.noteCenter(0, 0).dx, greaterThan(left.noteCenter(0, 12).dx));
+    });
+
+    test('the strings stay where they are', () {
+      for (int index = 0; index < 6; index++) {
+        expect(left.stringCoordinate(index), right.stringCoordinate(index));
+      }
     });
   });
 
@@ -169,30 +141,28 @@ void main() {
         (0, 1),
         (3, 5),
         (5, 12),
-        (2, 22),
       ]) {
-        final Offset center = geometry.noteCenter(position.$1, position.$2);
-        expect(geometry.hitTest(center), position);
+        expect(geometry.hitTest(geometry.noteCenter(position.$1, position.$2)),
+            position);
       }
     });
 
     test('a tap before the nut finds the open string', () {
-      final Offset center = geometry.noteCenter(4, 0);
-      expect(geometry.hitTest(center), (4, 0));
+      expect(geometry.hitTest(geometry.noteCenter(4, 0)), (4, 0));
     });
 
     test('a tap past the last fret finds nothing', () {
-      expect(geometry.hitTest(const Offset(200, 699.9)), isNotNull);
-      expect(geometry.hitTest(const Offset(200, 900)), isNull);
+      expect(geometry.hitTest(const Offset(699, 200)), isNotNull);
+      expect(geometry.hitTest(const Offset(900, 200)), isNull);
     });
 
-    test('a tap far off the side of the neck finds nothing', () {
-      expect(geometry.hitTest(const Offset(-80, 300)), isNull);
+    test('a tap above the top string finds nothing', () {
+      expect(geometry.hitTest(const Offset(300, -80)), isNull);
     });
 
     test('round-trips every position on the neck', () {
       for (int string = 0; string < 6; string++) {
-        for (int fret = 0; fret <= 22; fret++) {
+        for (int fret = 0; fret <= 12; fret++) {
           expect(
             geometry.hitTest(geometry.noteCenter(string, fret)),
             (string, fret),
@@ -202,16 +172,25 @@ void main() {
       }
     });
 
-    test('round-trips on a left-handed horizontal neck too', () {
-      final FretboardGeometry mirrored = geometryFor(
-        size: const Size(900, 420),
-        orientation: FretboardOrientation.horizontal,
-        leftHanded: true,
-      );
+    test('round-trips on a left-handed neck too', () {
+      final FretboardGeometry mirrored = geometryFor(leftHanded: true);
       for (int string = 0; string < 6; string++) {
-        for (int fret = 0; fret <= 22; fret++) {
+        for (int fret = 0; fret <= 12; fret++) {
           expect(
             mirrored.hitTest(mirrored.noteCenter(string, fret)),
+            (string, fret),
+            reason: 'string $string fret $fret did not round-trip',
+          );
+        }
+      }
+    });
+
+    test('works on a narrow phone-width neck too', () {
+      final FretboardGeometry narrow = geometryFor(size: const Size(390, 430));
+      for (int string = 0; string < 6; string++) {
+        for (int fret = 0; fret <= 12; fret++) {
+          expect(
+            narrow.hitTest(narrow.noteCenter(string, fret)),
             (string, fret),
             reason: 'string $string fret $fret did not round-trip',
           );
