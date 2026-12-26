@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../audio/note_player.dart';
 import '../music/music.dart';
 import '../share/share_session.dart';
 import '../state/fretboard_controller.dart';
@@ -17,10 +18,12 @@ class HomeScreen extends StatelessWidget {
     super.key,
     required this.controller,
     required this.session,
+    required this.notePlayer,
   });
 
   final FretboardController controller;
   final ShareSession session;
+  final NotePlayer notePlayer;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +58,10 @@ class HomeScreen extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-            child: FretboardView(controller: controller),
+            child: FretboardView(
+              controller: controller,
+              notePlayer: notePlayer,
+            ),
           ),
         ),
         Container(
@@ -93,7 +99,10 @@ class HomeScreen extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                  child: FretboardView(controller: controller),
+                  child: FretboardView(
+                    controller: controller,
+                    notePlayer: notePlayer,
+                  ),
                 ),
               ),
             ],

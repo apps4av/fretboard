@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fretboard/audio/note_player.dart';
 import 'package:fretboard/main.dart';
 import 'package:fretboard/widgets/fretboard_view.dart';
 import 'package:fretboard/music/music.dart';
 import 'package:fretboard/state/fretboard_controller.dart';
 
+late SilentNotePlayer silentPlayer;
+
 Future<void> pumpApp(WidgetTester tester, Size size) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(const FretboardApp());
+  silentPlayer = SilentNotePlayer();
+  await tester.pumpWidget(FretboardApp(notePlayer: silentPlayer));
   await tester.pumpAndSettle();
 }
 
@@ -180,6 +184,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('String '), findsOneWidget);
+    expect(silentPlayer.played, hasLength(1));
     expect(tester.takeException(), isNull);
   });
 

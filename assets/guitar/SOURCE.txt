@@ -1,0 +1,10 @@
+Steel-string acoustic guitar picking samples from Meta Open Sound
+(Meta Steel Guitar 1.0.1), licensed CC0 1.0 Universal.
+
+Source: https://github.com/facebookincubator/Meta-open-sound
+Release: meta-steel-guitar-v1.0.1
+Files: medium-velocity (Vel02) mono OGG previews, converted to AAC and
+trimmed to 2.4 seconds for this app.
+
+The original recordings cover each string chromatically. CC0 lets anyone
+use, change, and redistribute them without asking permission.

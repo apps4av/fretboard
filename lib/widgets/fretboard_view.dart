@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../audio/note_player.dart';
+import '../music/music.dart';
 import '../state/fretboard_controller.dart';
 import '../theme.dart';
 import 'fretboard_geometry.dart';
@@ -8,9 +12,14 @@ import 'fretboard_painter.dart';
 /// The neck itself: a painted fretboard that reports taps back as positions,
 /// or records freehand marks when the pencil is on.
 class FretboardView extends StatelessWidget {
-  const FretboardView({super.key, required this.controller});
+  const FretboardView({
+    super.key,
+    required this.controller,
+    required this.notePlayer,
+  });
 
   final FretboardController controller;
+  final NotePlayer notePlayer;
 
   @override
   Widget build(BuildContext context) {
@@ -41,11 +50,12 @@ class FretboardView extends StatelessWidget {
                             details.localPosition,
                           );
                           if (hit == null) return;
-                          controller.focusedNote = controller.fretboard.noteAt(
-                            hit.$1,
-                            hit.$2,
-                            controller.noteSet,
-                          );
+                          final FretboardNote note = controller.fretboard
+                              .noteAt(hit.$1, hit.$2, controller.noteSet);
+                          controller.focusedNote = note;
+                          if (controller.focusedNote != null) {
+                            unawaited(notePlayer.play(note));
+                          }
                         },
                   onPanStart: pencil
                       ? (DragStartDetails details) {

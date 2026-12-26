@@ -31,8 +31,9 @@ Live web app: [https://apps4av.github.io/fretboard/](https://apps4av.github.io/f
 - **Eight tunings.** Standard, drop D, open G, half step down, full step down,
   DADGAD, open D and open E. The shapes follow the tuning.
 - **Left-handed mode.** Mirrors the neck, putting the nut on the right.
-- **Tap any position** to read back the string, fret, pitch and the degree it
-  plays in the current selection.
+- **Tap any position** to hear that guitar note and read back the string, fret,
+  pitch and the degree it plays in the current selection. One note plays at a
+  time, from steel-string picking samples.
 - **Pencil.** Turn on the pencil in the top right and scribble freehand marks
   in green. The delete button next to it removes them. When two screens are
   sharing, the marks travel with every other change.
@@ -106,6 +107,9 @@ lib/
     note_set.dart     A root plus degrees: what is highlighted, including all notes
     fretboard.dart    Maps a note set onto strings and frets
     music.dart        Barrel export
+  audio/
+    guitar_samples.dart       Maps a string and pitch onto a picking sample
+    note_player.dart          Plays one guitar note from those samples
   widgets/
     fretboard_geometry.dart   Where everything sits on the neck
     fretboard_painter.dart    The CustomPainter that draws it
@@ -125,6 +129,8 @@ lib/
     sketch.dart               Freehand marks on the neck
   theme.dart          Colors and text styles
   main.dart           Entry point
+assets/
+  guitar/             Steel-string picking samples, one file per string and note
 test/
   music/            Unit tests for the theory, with no widgets involved
   widgets/          Geometry tests
