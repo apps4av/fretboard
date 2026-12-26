@@ -1,0 +1,179 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fretboard/music/music.dart';
+import 'package:fretboard/share/fretboard_snapshot.dart';
+import 'package:fretboard/share/share_code.dart';
+import 'package:fretboard/share/share_session.dart';
+import 'package:fretboard/share/share_transport.dart';
+import 'package:fretboard/state/fretboard_controller.dart';
+
+void main() {
+  group('share codes', () {
+    test('are six characters from the readable alphabet', () {
+      final String code = generateShareCode();
+      expect(code.length, shareCodeLength);
+      expect(normalizeShareCode(code), code);
+    });
+
+    test('ignore spaces, dashes and case', () {
+      expect(normalizeShareCode('k7m-2qp'), 'K7M2QP');
+      expect(normalizeShareCode('K7M 2QP'), 'K7M2QP');
+    });
+
+    test('reject ambiguous or short input', () {
+      expect(normalizeShareCode('ABC'), isNull);
+      expect(normalizeShareCode('ABC10O'), isNull);
+    });
+  });
+
+  group('FretboardSnapshot', () {
+    test('round-trips the current screen', () {
+      final FretboardController source = FretboardController()
+        ..root = const Note(Letter.c)
+        ..chord = minorTriad
+        ..inversion = 1
+        ..caged = CagedShape.e
+        ..tuning = dropDTuning
+        ..leftHanded = true;
+      source.focusedNote = source.fretboard.noteAt(0, 5, source.noteSet);
+      source.startStroke(const Offset(0.25, 0.4));
+      source.appendStroke(const Offset(0.4, 0.55));
+      source.endStroke();
+
+      final FretboardSnapshot snapshot = FretboardSnapshot.fromController(
+        source,
+      );
+      final FretboardController target = FretboardController();
+      expect(snapshot.applyTo(target), isTrue);
+
+      expect(target.root, const Note(Letter.c));
+      expect(target.mode, SelectionMode.chord);
+      expect(target.chord, minorTriad);
+      expect(target.inversion, 1);
+      expect(target.caged, CagedShape.e);
+      expect(target.tuning.name, 'Drop D');
+      expect(target.leftHanded, isTrue);
+      expect(target.focusedNote?.stringIndex, 0);
+      expect(target.focusedNote?.fret, 5);
+      expect(target.strokes, hasLength(1));
+      expect(target.strokes.first.points, hasLength(2));
+      expect(FretboardSnapshot.fromJson(snapshot.toJson()), snapshot);
+    });
+  });
+
+  group('ShareSession', () {
+    test('copies the host screen to the guest, then both ways', () async {
+      final _LoopbackHub hub = _LoopbackHub();
+      final FretboardController hostController = FretboardController()
+        ..scale = dorianScale;
+      final FretboardController guestController = FretboardController();
+      final ShareSession host = ShareSession(
+        controller: hostController,
+        transportFactory: hub.createTransport,
+      );
+      final ShareSession guest = ShareSession(
+        controller: guestController,
+        transportFactory: hub.createTransport,
+      );
+
+      final String code = await host.startHosting();
+      await guest.join(code);
+      await pumpEventQueue();
+
+      expect(host.status, ShareStatus.connected);
+      expect(guest.status, ShareStatus.connected);
+      expect(guestController.selectionName, 'A Dorian');
+
+      guestController.root = const Note(Letter.c);
+      await pumpEventQueue();
+      expect(hostController.selectionName, 'C Dorian');
+
+      hostController.leftHanded = true;
+      await pumpEventQueue();
+      expect(guestController.leftHanded, isTrue);
+
+      guestController.startStroke(const Offset(0.2, 0.3));
+      guestController.appendStroke(const Offset(0.35, 0.45));
+      guestController.endStroke();
+      await pumpEventQueue();
+      expect(hostController.strokes, hasLength(1));
+      expect(
+        hostController.strokes.first.points,
+        guestController.strokes.first.points,
+      );
+
+      await host.disconnect();
+      await guest.disconnect();
+      host.dispose();
+      guest.dispose();
+      hostController.dispose();
+      guestController.dispose();
+    });
+  });
+}
+
+class _LoopbackHub {
+  final Map<String, _LoopbackTransport> _hosts = <String, _LoopbackTransport>{};
+
+  ShareTransport createTransport() => _LoopbackTransport(this);
+}
+
+class _LoopbackTransport implements ShareTransport {
+  _LoopbackTransport(this._hub);
+
+  final _LoopbackHub _hub;
+  final StreamController<String> _messages =
+      StreamController<String>.broadcast();
+  final StreamController<ShareTransportEvent> _events =
+      StreamController<ShareTransportEvent>.broadcast();
+
+  _LoopbackTransport? _peer;
+  String? _code;
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Stream<String> get messages => _messages.stream;
+
+  @override
+  Stream<ShareTransportEvent> get events => _events.stream;
+
+  @override
+  Future<void> host(String code) async {
+    _code = code;
+    _hub._hosts[code] = this;
+  }
+
+  @override
+  Future<void> join(String code) async {
+    final _LoopbackTransport? host = _hub._hosts[code];
+    if (host == null) {
+      throw StateError('No screen is sharing that code.');
+    }
+    _peer = host;
+    host._peer = this;
+    host._events.add(ShareTransportEvent.connected);
+    _events.add(ShareTransportEvent.connected);
+  }
+
+  @override
+  void send(String message) {
+    _peer?._messages.add(message);
+  }
+
+  @override
+  Future<void> close() async {
+    final String? code = _code;
+    if (code != null) _hub._hosts.remove(code);
+    final _LoopbackTransport? peer = _peer;
+    _peer = null;
+    if (peer != null) {
+      peer._peer = null;
+      peer._events.add(ShareTransportEvent.disconnected);
+    }
+    await _messages.close();
+    await _events.close();
+  }
+}
