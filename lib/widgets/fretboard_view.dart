@@ -1,8 +1,5 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
-import '../audio/note_player.dart';
 import '../music/music.dart';
 import '../state/fretboard_controller.dart';
 import '../theme.dart';
@@ -12,14 +9,9 @@ import 'fretboard_painter.dart';
 /// The neck itself: a painted fretboard that reports taps back as positions,
 /// or records freehand marks when the pencil is on.
 class FretboardView extends StatelessWidget {
-  const FretboardView({
-    super.key,
-    required this.controller,
-    required this.notePlayer,
-  });
+  const FretboardView({super.key, required this.controller});
 
   final FretboardController controller;
-  final NotePlayer notePlayer;
 
   @override
   Widget build(BuildContext context) {
@@ -52,10 +44,7 @@ class FretboardView extends StatelessWidget {
                           if (hit == null) return;
                           final FretboardNote note = controller.fretboard
                               .noteAt(hit.$1, hit.$2, controller.noteSet);
-                          controller.focusedNote = note;
-                          if (controller.focusedNote != null) {
-                            unawaited(notePlayer.play(note));
-                          }
+                          controller.toggleSelectedNote(note);
                         },
                   onPanStart: pencil
                       ? (DragStartDetails details) {
@@ -82,6 +71,7 @@ class FretboardView extends StatelessWidget {
                       noteSet: controller.noteSet,
                       leftHanded: controller.leftHanded,
                       focusedNote: controller.focusedNote,
+                      selectedNotes: controller.selectedNotes,
                       cagedWindows: controller.cagedWindows,
                       cagedShape: controller.caged,
                       barreFrets: controller.cagedBarreFrets,
@@ -96,6 +86,25 @@ class FretboardView extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Plays the notes currently selected on the neck.
+class PlayButton extends StatelessWidget {
+  const PlayButton({super.key, required this.controller, required this.onPlay});
+
+  final FretboardController controller;
+  final VoidCallback onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool enabled = controller.selectedNotes.isNotEmpty;
+    return _SketchButton(
+      tooltip: 'Play selected notes',
+      icon: Icons.play_arrow_rounded,
+      background: enabled ? FretboardColors.accent : Colors.black,
+      onTap: enabled ? onPlay : null,
     );
   }
 }
@@ -144,7 +153,7 @@ class _SketchButton extends StatelessWidget {
   final String tooltip;
   final IconData icon;
   final Color background;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -164,7 +173,13 @@ class _SketchButton extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: FretboardColors.border),
             ),
-            child: Icon(icon, size: 18, color: Colors.white),
+            child: Icon(
+              icon,
+              size: 18,
+              color: onTap == null
+                  ? Colors.white.withValues(alpha: 0.35)
+                  : Colors.white,
+            ),
           ),
         ),
       ),

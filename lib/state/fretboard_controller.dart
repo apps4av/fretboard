@@ -38,6 +38,7 @@ class FretboardController extends ChangeNotifier {
   bool _leftHanded = false;
   int _fretCount = 15;
   FretboardNote? _focusedNote;
+  final List<FretboardNote> _selectedNotes = <FretboardNote>[];
   bool _pencilEnabled = false;
   final List<SketchStroke> _strokes = <SketchStroke>[];
   int _sketchRevision = 0;
@@ -167,7 +168,7 @@ class FretboardController extends ChangeNotifier {
   set caged(CagedShape? value) {
     if (value == _caged) return;
     _caged = value;
-    _focusedNote = null;
+    _clearNoteSelection();
     notifyListeners();
   }
 
@@ -192,7 +193,7 @@ class FretboardController extends ChangeNotifier {
     if (identical(value, _tuning)) return;
     _tuning = value;
     _cachedFretboard = null;
-    _focusedNote = null;
+    _clearNoteSelection();
     notifyListeners();
   }
 
@@ -208,21 +209,47 @@ class FretboardController extends ChangeNotifier {
     if (value == _fretCount) return;
     _fretCount = value;
     _cachedFretboard = null;
-    _focusedNote = null;
+    _clearNoteSelection();
     notifyListeners();
   }
 
   /// The position the user last tapped, shown in the readout.
   FretboardNote? get focusedNote => _focusedNote;
-  set focusedNote(FretboardNote? value) {
-    if (value?.stringIndex == _focusedNote?.stringIndex &&
-        value?.fret == _focusedNote?.fret) {
-      // Tapping the same position again clears it.
-      _focusedNote = null;
+
+  /// Notes the user has clicked, in the order they were selected.
+  List<FretboardNote> get selectedNotes =>
+      List<FretboardNote>.unmodifiable(_selectedNotes);
+
+  bool isNoteSelected(int stringIndex, int fret) {
+    for (final FretboardNote note in _selectedNotes) {
+      if (note.stringIndex == stringIndex && note.fret == fret) return true;
+    }
+    return false;
+  }
+
+  /// Selects [note], or unselects it when that position is already selected.
+  void toggleSelectedNote(FretboardNote note) {
+    final int index = _selectedNotes.indexWhere(
+      (FretboardNote selected) =>
+          selected.stringIndex == note.stringIndex &&
+          selected.fret == note.fret,
+    );
+    if (index >= 0) {
+      _selectedNotes.removeAt(index);
+      if (_focusedNote?.stringIndex == note.stringIndex &&
+          _focusedNote?.fret == note.fret) {
+        _focusedNote = _selectedNotes.isEmpty ? null : _selectedNotes.last;
+      }
     } else {
-      _focusedNote = value;
+      _selectedNotes.add(note);
+      _focusedNote = note;
     }
     notifyListeners();
+  }
+
+  void _clearNoteSelection() {
+    _selectedNotes.clear();
+    _focusedNote = null;
   }
 
   /// The notes currently highlighted, rebuilt only when the selection changes.
@@ -329,6 +356,7 @@ class FretboardController extends ChangeNotifier {
     required int fretCount,
     required int? focusedString,
     required int? focusedFret,
+    List<(int, int)> selectedPositions = const <(int, int)>[],
     List<SketchStroke> strokes = const <SketchStroke>[],
   }) {
     _root = root;
@@ -342,10 +370,16 @@ class FretboardController extends ChangeNotifier {
     _fretCount = fretCount;
     _cachedNoteSet = null;
     _cachedFretboard = null;
+    _selectedNotes
+      ..clear()
+      ..addAll(<FretboardNote>[
+        for (final (int stringIndex, int fret) in selectedPositions)
+          fretboard.noteAt(stringIndex, fret, noteSet),
+      ]);
     if (focusedString != null && focusedFret != null) {
       _focusedNote = fretboard.noteAt(focusedString, focusedFret, noteSet);
     } else {
-      _focusedNote = null;
+      _focusedNote = _selectedNotes.isEmpty ? null : _selectedNotes.last;
     }
     _strokes
       ..clear()
@@ -356,7 +390,7 @@ class FretboardController extends ChangeNotifier {
 
   void _invalidateSelection() {
     _cachedNoteSet = null;
-    _focusedNote = null;
+    _clearNoteSelection();
     notifyListeners();
   }
 }

@@ -31,9 +31,11 @@ Live web app: [https://apps4av.github.io/fretboard/](https://apps4av.github.io/f
 - **Eight tunings.** Standard, drop D, open G, half step down, full step down,
   DADGAD, open D and open E. The shapes follow the tuning.
 - **Left-handed mode.** Mirrors the neck, putting the nut on the right.
-- **Tap any position** to hear that guitar note and read back the string, fret,
-  pitch and the degree it plays in the current selection. One note plays at a
-  time, from steel-string picking samples.
+- **Tap any position** to select or unselect that note, and to read back the
+  string, fret, pitch and the degree it plays in the current selection.
+- **Play.** The play button in the top right sounds every selected note from
+  steel-string picking samples. When two screens are sharing, Play sounds on
+  both.
 - **Pencil.** Turn on the pencil in the top right and scribble freehand marks
   in green. The delete button next to it removes them. When two screens are
   sharing, the marks travel with every other change.
@@ -41,8 +43,9 @@ Live web app: [https://apps4av.github.io/fretboard/](https://apps4av.github.io/f
   desktop move them into a side panel so the neck gets the full width.
 - **Share a screen.** In a browser, one person generates a 4-letter code
   and the other types it in. After that the two screens stay in sync: either
-  person can change the root, scale, chord, CAGED shape, tuning or tapped
-  note, and the other sees the same change. The browsers talk directly to
+  person can change the root, scale, chord, CAGED shape, tuning or selected
+  notes, and the other sees the same change. Play sounds on both screens. The
+  browsers talk directly to
   each other; a public signaling service is used only to introduce them.
 
 ## Running it
@@ -109,7 +112,7 @@ lib/
     music.dart        Barrel export
   audio/
     guitar_samples.dart       Maps a string and pitch onto a picking sample
-    note_player.dart          Plays one guitar note from those samples
+    note_player.dart          Plays the selected guitar notes from those samples
   widgets/
     fretboard_geometry.dart   Where everything sits on the neck
     fretboard_painter.dart    The CustomPainter that draws it

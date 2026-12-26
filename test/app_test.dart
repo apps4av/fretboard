@@ -184,8 +184,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('String '), findsOneWidget);
-    expect(silentPlayer.played, hasLength(1));
+    expect(silentPlayer.played, isEmpty);
     expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byTooltip('Play selected notes'));
+    await tester.pumpAndSettle();
+    expect(silentPlayer.played, hasLength(1));
+  });
+
+  testWidgets('tapping a selected note unselects it', (
+    WidgetTester tester,
+  ) async {
+    await pumpApp(tester, desktop);
+    final Offset neckCenter = tester.getCenter(find.byType(FretboardView));
+    await tester.tapAt(neckCenter);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('String '), findsOneWidget);
+
+    await tester.tapAt(neckCenter);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('String '), findsNothing);
+    expect(silentPlayer.played, isEmpty);
   });
 
   testWidgets('the pencil draws on the neck instead of selecting a note', (
@@ -364,28 +383,42 @@ void main() {
       expect(controller.fretboard.tuning.name, 'Drop D');
     });
 
-    test('tapping the same position twice clears the readout', () {
+    test('tapping the same position twice unselects it', () {
       final FretboardController controller = FretboardController();
       final FretboardNote note = controller.fretboard.noteAt(
         0,
         5,
         controller.noteSet,
       );
-      controller.focusedNote = note;
+      controller.toggleSelectedNote(note);
+      expect(controller.selectedNotes, hasLength(1));
       expect(controller.focusedNote, isNotNull);
-      controller.focusedNote = note;
+      controller.toggleSelectedNote(note);
+      expect(controller.selectedNotes, isEmpty);
       expect(controller.focusedNote, isNull);
+    });
+
+    test('several notes can be selected one by one', () {
+      final FretboardController controller = FretboardController();
+      controller.toggleSelectedNote(
+        controller.fretboard.noteAt(0, 5, controller.noteSet),
+      );
+      controller.toggleSelectedNote(
+        controller.fretboard.noteAt(1, 5, controller.noteSet),
+      );
+      expect(controller.selectedNotes, hasLength(2));
+      expect(controller.isNoteSelected(0, 5), isTrue);
+      expect(controller.isNoteSelected(1, 5), isTrue);
     });
 
     test('changing the selection clears the readout', () {
       final FretboardController controller = FretboardController();
-      controller.focusedNote = controller.fretboard.noteAt(
-        0,
-        5,
-        controller.noteSet,
+      controller.toggleSelectedNote(
+        controller.fretboard.noteAt(0, 5, controller.noteSet),
       );
       controller.scale = majorScale;
       expect(controller.focusedNote, isNull);
+      expect(controller.selectedNotes, isEmpty);
     });
 
     test('the pencil records a stroke and can clear it', () {

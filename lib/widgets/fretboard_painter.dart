@@ -52,6 +52,7 @@ class FretboardPainter extends CustomPainter {
     required this.noteSet,
     required this.leftHanded,
     required this.focusedNote,
+    this.selectedNotes = const <FretboardNote>[],
     this.cagedWindows,
     this.cagedShape,
     this.barreFrets = const <int>[],
@@ -64,6 +65,7 @@ class FretboardPainter extends CustomPainter {
   final NoteSet noteSet;
   final bool leftHanded;
   final FretboardNote? focusedNote;
+  final List<FretboardNote> selectedNotes;
   final List<FretWindow>? cagedWindows;
   final CagedShape? cagedShape;
   final List<int> barreFrets;
@@ -384,6 +386,7 @@ class FretboardPainter extends CustomPainter {
             focusedNote != null &&
             focusedNote!.stringIndex == string &&
             focusedNote!.fret == fret;
+        final bool selected = _isSelected(string, fret);
         final bool inWindow = fretInWindows(fret, cagedWindows);
         final bool muted = cagedShape?.mutesString(string) ?? false;
         final bool colorCircle =
@@ -405,12 +408,12 @@ class FretboardPainter extends CustomPainter {
         // Open strings stay named on every string, so the neck still reads as
         // a tuning even when the shape mutes that string or a barre sits
         // higher up. Fretted notes on a muted CAGED string stay hidden.
-        if (fret == 0 || focused) {
+        if (fret == 0 || focused || selected) {
           _paintNote(
             canvas,
             geometry,
             note,
-            focused: focused,
+            focused: focused || selected,
             shownAsSet: shownAsSet,
           );
           continue;
@@ -422,11 +425,18 @@ class FretboardPainter extends CustomPainter {
           canvas,
           geometry,
           note,
-          focused: focused,
+          focused: focused || selected,
           shownAsSet: shownAsSet,
         );
       }
     }
+  }
+
+  bool _isSelected(int string, int fret) {
+    for (final FretboardNote note in selectedNotes) {
+      if (note.stringIndex == string && note.fret == fret) return true;
+    }
+    return false;
   }
 
   void _paintNote(
@@ -601,6 +611,7 @@ class FretboardPainter extends CustomPainter {
       old.leftHanded != leftHanded ||
       old.focusedNote?.stringIndex != focusedNote?.stringIndex ||
       old.focusedNote?.fret != focusedNote?.fret ||
+      !_sameSelected(old.selectedNotes, selectedNotes) ||
       old.cagedShape != cagedShape ||
       !_sameWindows(old.cagedWindows, cagedWindows) ||
       !_sameFrets(old.barreFrets, barreFrets) ||
@@ -631,6 +642,17 @@ bool _sameFrets(List<int> a, List<int> b) {
   if (a.length != b.length) return false;
   for (int i = 0; i < a.length; i++) {
     if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+bool _sameSelected(List<FretboardNote> a, List<FretboardNote> b) {
+  if (identical(a, b)) return true;
+  if (a.length != b.length) return false;
+  for (int i = 0; i < a.length; i++) {
+    if (a[i].stringIndex != b[i].stringIndex || a[i].fret != b[i].fret) {
+      return false;
+    }
   }
   return true;
 }

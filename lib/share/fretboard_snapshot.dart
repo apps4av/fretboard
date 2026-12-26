@@ -17,6 +17,7 @@ class FretboardSnapshot {
     required this.fretCount,
     required this.focusedString,
     required this.focusedFret,
+    required this.selectedPositions,
     required this.strokes,
   });
 
@@ -35,6 +36,10 @@ class FretboardSnapshot {
       fretCount: controller.fretCount,
       focusedString: focused?.stringIndex,
       focusedFret: focused?.fret,
+      selectedPositions: <(int, int)>[
+        for (final FretboardNote note in controller.selectedNotes)
+          (note.stringIndex, note.fret),
+      ],
       strokes: copyStrokes(controller.strokes),
     );
   }
@@ -53,6 +58,7 @@ class FretboardSnapshot {
       fretCount: json['fretCount']! as int,
       focusedString: json['focusedString'] as int?,
       focusedFret: json['focusedFret'] as int?,
+      selectedPositions: _positionsFromJson(json['selected']),
       strokes: _strokesFromJson(json['strokes']),
     );
   }
@@ -69,6 +75,7 @@ class FretboardSnapshot {
   final int fretCount;
   final int? focusedString;
   final int? focusedFret;
+  final List<(int, int)> selectedPositions;
   final List<SketchStroke> strokes;
 
   Map<String, Object?> toJson() => <String, Object?>{
@@ -84,6 +91,10 @@ class FretboardSnapshot {
     'fretCount': fretCount,
     'focusedString': focusedString,
     'focusedFret': focusedFret,
+    'selected': <Map<String, int>>[
+      for (final (int stringIndex, int fret) in selectedPositions)
+        <String, int>{'string': stringIndex, 'fret': fret},
+    ],
     'strokes': <Map<String, Object?>>[
       for (final SketchStroke stroke in strokes) stroke.toJson(),
     ],
@@ -123,6 +134,7 @@ class FretboardSnapshot {
       fretCount: fretCount,
       focusedString: focusedString,
       focusedFret: focusedFret,
+      selectedPositions: selectedPositions,
       strokes: strokes,
     );
     return true;
@@ -143,6 +155,7 @@ class FretboardSnapshot {
       other.fretCount == fretCount &&
       other.focusedString == focusedString &&
       other.focusedFret == focusedFret &&
+      _samePositions(other.selectedPositions, selectedPositions) &&
       sameStrokes(other.strokes, strokes);
 
   @override
@@ -159,6 +172,7 @@ class FretboardSnapshot {
     fretCount,
     focusedString,
     focusedFret,
+    Object.hashAll(selectedPositions),
     Object.hashAll(strokes),
   );
 }
@@ -189,6 +203,23 @@ Tuning? _tuningNamed(String name) {
     if (tuning.name == name) return tuning;
   }
   return null;
+}
+
+List<(int, int)> _positionsFromJson(Object? raw) {
+  if (raw is! List) return const <(int, int)>[];
+  return <(int, int)>[
+    for (final Object? item in raw)
+      if (item is Map && item['string'] is int && item['fret'] is int)
+        (item['string']! as int, item['fret']! as int),
+  ];
+}
+
+bool _samePositions(List<(int, int)> a, List<(int, int)> b) {
+  if (a.length != b.length) return false;
+  for (int i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }
 
 List<SketchStroke> _strokesFromJson(Object? raw) {

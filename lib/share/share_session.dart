@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../audio/note_player.dart';
+import '../music/music.dart';
 import '../state/fretboard_controller.dart';
 import 'fretboard_snapshot.dart';
 import 'share_code.dart';
@@ -17,6 +19,7 @@ enum ShareStatus { idle, hosting, joining, connected, error }
 class ShareSession extends ChangeNotifier {
   ShareSession({
     required this.controller,
+    this.notePlayer,
     ShareTransport Function()? transportFactory,
   }) : _transportFactory = transportFactory ?? createShareTransport,
        isSupported = transportFactory != null || kIsWeb {
@@ -24,6 +27,10 @@ class ShareSession extends ChangeNotifier {
   }
 
   final FretboardController controller;
+
+  /// Plays notes when the other screen presses Play.
+  final NotePlayer? notePlayer;
+
   final ShareTransport Function() _transportFactory;
 
   /// False on phones and in widget tests unless a transport is injected.
@@ -150,10 +157,36 @@ class ShareSession extends ChangeNotifier {
     }
   }
 
+  /// Plays the current selection here and on the other shared screen.
+  Future<void> playSelected() async {
+    final List<FretboardNote> notes = controller.selectedNotes;
+    if (notes.isEmpty) return;
+    final NotePlayer? player = notePlayer;
+    if (player != null) {
+      unawaited(player.play(notes));
+    }
+    if (!_synced || _status != ShareStatus.connected) return;
+    final ShareTransport? transport = _transport;
+    if (transport == null) return;
+    transport.send(
+      jsonEncode(<String, Object?>{
+        'type': 'play',
+        'notes': <Map<String, int>>[
+          for (final FretboardNote note in notes)
+            <String, int>{'string': note.stringIndex, 'fret': note.fret},
+        ],
+      }),
+    );
+  }
+
   void _onRemoteMessage(String raw) {
     final Object? decoded = jsonDecode(raw);
     if (decoded is! Map) return;
     final Map<String, Object?> message = decoded.cast<String, Object?>();
+    if (message['type'] == 'play') {
+      _playRemoteNotes(message['notes']);
+      return;
+    }
     if (message['type'] != 'state') return;
     final Object? state = message['state'];
     if (state is! Map) return;
@@ -167,6 +200,22 @@ class ShareSession extends ChangeNotifier {
     } finally {
       _applyingRemote = false;
     }
+  }
+
+  void _playRemoteNotes(Object? raw) {
+    final NotePlayer? player = notePlayer;
+    if (player == null || raw is! List) return;
+    final List<FretboardNote> notes = <FretboardNote>[
+      for (final Object? item in raw)
+        if (item is Map && item['string'] is int && item['fret'] is int)
+          controller.fretboard.noteAt(
+            item['string']! as int,
+            item['fret']! as int,
+            controller.noteSet,
+          ),
+    ];
+    if (notes.isEmpty) return;
+    unawaited(player.play(notes));
   }
 
   void _onLocalChange() {

@@ -22,9 +22,12 @@ class FretboardApp extends StatefulWidget {
 
 class _FretboardAppState extends State<FretboardApp> {
   final FretboardController _controller = FretboardController();
-  late final ShareSession _session = ShareSession(controller: _controller);
   late final NotePlayer _notePlayer = widget.notePlayer ?? AudioNotePlayer();
   late final bool _ownsPlayer = widget.notePlayer == null;
+  late final ShareSession _session = ShareSession(
+    controller: _controller,
+    notePlayer: _notePlayer,
+  );
 
   @override
   void dispose() {
@@ -42,11 +45,7 @@ class _FretboardAppState extends State<FretboardApp> {
       title: 'Fretboard',
       debugShowCheckedModeBanner: false,
       theme: buildFretboardTheme(),
-      home: HomeScreen(
-        controller: _controller,
-        session: _session,
-        notePlayer: _notePlayer,
-      ),
+      home: HomeScreen(controller: _controller, session: _session),
     );
   }
 }

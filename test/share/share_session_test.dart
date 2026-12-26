@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fretboard/audio/note_player.dart';
 import 'package:fretboard/music/music.dart';
 import 'package:fretboard/share/fretboard_snapshot.dart';
 import 'package:fretboard/share/share_code.dart';
@@ -38,7 +39,7 @@ void main() {
         ..caged = CagedShape.e
         ..tuning = dropDTuning
         ..leftHanded = true;
-      source.focusedNote = source.fretboard.noteAt(0, 5, source.noteSet);
+      source.toggleSelectedNote(source.fretboard.noteAt(0, 5, source.noteSet));
       source.startStroke(const Offset(0.25, 0.4));
       source.appendStroke(const Offset(0.4, 0.55));
       source.endStroke();
@@ -58,6 +59,8 @@ void main() {
       expect(target.leftHanded, isTrue);
       expect(target.focusedNote?.stringIndex, 0);
       expect(target.focusedNote?.fret, 5);
+      expect(target.selectedNotes, hasLength(1));
+      expect(target.isNoteSelected(0, 5), isTrue);
       expect(target.strokes, hasLength(1));
       expect(target.strokes.first.points, hasLength(2));
       expect(FretboardSnapshot.fromJson(snapshot.toJson()), snapshot);
@@ -104,6 +107,62 @@ void main() {
         hostController.strokes.first.points,
         guestController.strokes.first.points,
       );
+
+      await host.disconnect();
+      await guest.disconnect();
+      host.dispose();
+      guest.dispose();
+      hostController.dispose();
+      guestController.dispose();
+    });
+
+    test('plays the selected notes on the other screen', () async {
+      final _LoopbackHub hub = _LoopbackHub();
+      final FretboardController hostController = FretboardController();
+      final FretboardController guestController = FretboardController();
+      final SilentNotePlayer hostPlayer = SilentNotePlayer();
+      final SilentNotePlayer guestPlayer = SilentNotePlayer();
+      final ShareSession host = ShareSession(
+        controller: hostController,
+        notePlayer: hostPlayer,
+        transportFactory: hub.createTransport,
+      );
+      final ShareSession guest = ShareSession(
+        controller: guestController,
+        notePlayer: guestPlayer,
+        transportFactory: hub.createTransport,
+      );
+
+      hostController.toggleSelectedNote(
+        hostController.fretboard.noteAt(1, 0, hostController.noteSet),
+      );
+
+      final String code = await host.startHosting();
+      await guest.join(code);
+      await pumpEventQueue();
+
+      expect(guestController.isNoteSelected(1, 0), isTrue);
+      expect(hostPlayer.played, isEmpty);
+      expect(guestPlayer.played, isEmpty);
+
+      guestController.toggleSelectedNote(
+        guestController.fretboard.noteAt(5, 5, guestController.noteSet),
+      );
+      await pumpEventQueue();
+      expect(hostController.isNoteSelected(5, 5), isTrue);
+      expect(hostPlayer.played, isEmpty);
+      expect(guestPlayer.played, isEmpty);
+
+      await guest.playSelected();
+      await pumpEventQueue();
+      expect(guestPlayer.played.map((FretboardNote n) => n.pitch), <Pitch>[
+        Pitch.parse('A2'),
+        Pitch.parse('A4'),
+      ]);
+      expect(hostPlayer.played.map((FretboardNote n) => n.pitch), <Pitch>[
+        Pitch.parse('A2'),
+        Pitch.parse('A4'),
+      ]);
 
       await host.disconnect();
       await guest.disconnect();
