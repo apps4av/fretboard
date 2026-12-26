@@ -1,6 +1,9 @@
+import 'dart:ui';
+
 import 'package:flutter/foundation.dart';
 
 import '../music/music.dart';
+import 'sketch.dart';
 
 /// Labels for chord inversions, indexed from root position.
 String inversionLabel(int inversion) => switch (inversion) {
@@ -35,6 +38,9 @@ class FretboardController extends ChangeNotifier {
   bool _leftHanded = false;
   int _fretCount = 15;
   FretboardNote? _focusedNote;
+  bool _pencilEnabled = false;
+  final List<SketchStroke> _strokes = <SketchStroke>[];
+  int _sketchRevision = 0;
 
   NoteSet? _cachedNoteSet;
   Fretboard? _cachedFretboard;
@@ -247,6 +253,106 @@ class FretboardController extends ChangeNotifier {
     for (int index = 0; index <= _chord.maxInversion; index++)
       inversionLabel(index),
   ];
+
+  /// Whether drags on the neck draw instead of selecting a note.
+  bool get pencilEnabled => _pencilEnabled;
+
+  /// Marks currently drawn on the neck, including a stroke still in progress.
+  List<SketchStroke> get strokes => _strokes;
+
+  /// Bumped whenever the marks change, so the painter knows to redraw.
+  int get sketchRevision => _sketchRevision;
+
+  void togglePencil() {
+    _pencilEnabled = !_pencilEnabled;
+    notifyListeners();
+  }
+
+  /// Starts a new mark at [point], in neck space.
+  void startStroke(Offset point) {
+    _strokes.add(SketchStroke(points: <Offset>[point]));
+    _bumpSketch();
+  }
+
+  /// Extends the mark in progress, skipping points that barely moved.
+  void appendStroke(Offset point) {
+    if (_strokes.isEmpty) {
+      startStroke(point);
+      return;
+    }
+    final List<Offset> points = _strokes.last.points;
+    if (points.isNotEmpty && (points.last - point).distance < 0.004) return;
+    points.add(point);
+    _bumpSketch();
+  }
+
+  /// Finishes the mark in progress. A tap becomes a small dot.
+  void endStroke() {
+    if (_strokes.isEmpty) return;
+    final SketchStroke stroke = _strokes.last;
+    if (stroke.points.length == 1) {
+      stroke.points.add(stroke.points.first);
+    }
+    _bumpSketch();
+  }
+
+  void clearStrokes() {
+    if (_strokes.isEmpty) return;
+    _strokes.clear();
+    _bumpSketch();
+  }
+
+  void replaceStrokes(List<SketchStroke> strokes) {
+    if (sameStrokes(_strokes, strokes)) return;
+    _strokes
+      ..clear()
+      ..addAll(copyStrokes(strokes));
+    _bumpSketch();
+  }
+
+  void _bumpSketch() {
+    _sketchRevision += 1;
+    notifyListeners();
+  }
+
+  /// Replaces every user-facing choice in one step, used when a peer sends
+  /// the screen they are looking at.
+  void applySharedState({
+    required Note root,
+    required SelectionMode mode,
+    required ScaleType scale,
+    required ChordType chord,
+    required int inversion,
+    required CagedShape? caged,
+    required Tuning tuning,
+    required bool leftHanded,
+    required int fretCount,
+    required int? focusedString,
+    required int? focusedFret,
+    List<SketchStroke> strokes = const <SketchStroke>[],
+  }) {
+    _root = root;
+    _mode = mode;
+    _scale = scale;
+    _chord = chord;
+    _inversion = inversion.clamp(0, _chord.maxInversion);
+    _caged = caged;
+    _tuning = tuning;
+    _leftHanded = leftHanded;
+    _fretCount = fretCount;
+    _cachedNoteSet = null;
+    _cachedFretboard = null;
+    if (focusedString != null && focusedFret != null) {
+      _focusedNote = fretboard.noteAt(focusedString, focusedFret, noteSet);
+    } else {
+      _focusedNote = null;
+    }
+    _strokes
+      ..clear()
+      ..addAll(copyStrokes(strokes));
+    _sketchRevision += 1;
+    notifyListeners();
+  }
 
   void _invalidateSelection() {
     _cachedNoteSet = null;

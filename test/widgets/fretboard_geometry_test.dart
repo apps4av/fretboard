@@ -215,6 +215,24 @@ void main() {
       }
     });
 
+    test('scribble points round-trip through neck space', () {
+      final FretboardGeometry geometry = geometryFor();
+      const Offset local = Offset(240, 180);
+      final Offset sketch = geometry.sketchFromLocal(local);
+      final Offset back = geometry.localFromSketch(sketch);
+      expect(back.dx, closeTo(local.dx, 1e-9));
+      expect(back.dy, closeTo(local.dy, 1e-9));
+    });
+
+    test('a scribble stays on the same fret when the neck is mirrored', () {
+      final FretboardGeometry right = geometryFor();
+      final FretboardGeometry left = geometryFor(leftHanded: true);
+      final Offset note = right.noteCenter(2, 5);
+      final Offset sketch = right.sketchFromLocal(note);
+      final Offset mirrored = left.localFromSketch(sketch);
+      expect(left.hitTest(mirrored), (2, 5));
+    });
+
     test('works on a narrow phone-width neck too', () {
       final FretboardGeometry narrow = geometryFor(size: const Size(390, 430));
       for (int string = 0; string < 6; string++) {

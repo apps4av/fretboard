@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'screens/home_screen.dart';
+import 'share/share_session.dart';
 import 'state/fretboard_controller.dart';
 import 'theme.dart';
 
@@ -17,9 +18,11 @@ class FretboardApp extends StatefulWidget {
 
 class _FretboardAppState extends State<FretboardApp> {
   final FretboardController _controller = FretboardController();
+  late final ShareSession _session = ShareSession(controller: _controller);
 
   @override
   void dispose() {
+    _session.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -30,7 +33,7 @@ class _FretboardAppState extends State<FretboardApp> {
       title: 'Fretboard',
       debugShowCheckedModeBanner: false,
       theme: buildFretboardTheme(),
-      home: HomeScreen(controller: _controller),
+      home: HomeScreen(controller: _controller, session: _session),
     );
   }
 }

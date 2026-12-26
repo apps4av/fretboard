@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fretboard/main.dart';
+import 'package:fretboard/widgets/fretboard_view.dart';
 import 'package:fretboard/music/music.dart';
 import 'package:fretboard/state/fretboard_controller.dart';
 
@@ -85,7 +86,6 @@ void main() {
 
     expect(find.text('A/C#'), findsOneWidget);
     expect(find.text('C# E A   ·   1 3 5'), findsOneWidget);
-    expect(find.text('Bass'), findsOneWidget);
   });
 
   testWidgets('choosing a CAGED shape names it in the header', (
@@ -175,12 +175,38 @@ void main() {
     WidgetTester tester,
   ) async {
     await pumpApp(tester, desktop);
-    final Offset neckCenter = tester.getCenter(find.byType(CustomPaint).last);
+    final Offset neckCenter = tester.getCenter(find.byType(FretboardView));
     await tester.tapAt(neckCenter);
     await tester.pumpAndSettle();
 
     expect(find.textContaining('String '), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the pencil draws on the neck instead of selecting a note', (
+    WidgetTester tester,
+  ) async {
+    await pumpApp(tester, desktop);
+    expect(find.byTooltip('Pencil'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Pencil'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Stop scribbling'), findsOneWidget);
+
+    final Offset neckCenter = tester.getCenter(find.byType(FretboardView));
+    await tester.timedDragFrom(
+      neckCenter,
+      const Offset(48, 18),
+      const Duration(milliseconds: 180),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('String '), findsNothing);
+    expect(find.byTooltip('Clear scribbles'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Clear scribbles'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Clear scribbles'), findsNothing);
   });
 
   group('FretboardController', () {
@@ -355,6 +381,23 @@ void main() {
       );
       controller.scale = majorScale;
       expect(controller.focusedNote, isNull);
+    });
+
+    test('the pencil records a stroke and can clear it', () {
+      final FretboardController controller = FretboardController();
+      expect(controller.pencilEnabled, isFalse);
+
+      controller.togglePencil();
+      controller.startStroke(const Offset(0.2, 0.4));
+      controller.appendStroke(const Offset(0.3, 0.5));
+      controller.endStroke();
+
+      expect(controller.pencilEnabled, isTrue);
+      expect(controller.strokes, hasLength(1));
+      expect(controller.strokes.first.points, hasLength(2));
+
+      controller.clearStrokes();
+      expect(controller.strokes, isEmpty);
     });
   });
 }

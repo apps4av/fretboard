@@ -33,8 +33,16 @@ Live web app: [https://apps4av.github.io/fretboard/](https://apps4av.github.io/f
 - **Left-handed mode.** Mirrors the neck, putting the nut on the right.
 - **Tap any position** to read back the string, fret, pitch and the degree it
   plays in the current selection.
+- **Pencil.** Turn on the pencil in the top right and scribble freehand marks
+  in green. The delete button next to it removes them. When two screens are
+  sharing, the marks travel with every other change.
 - **Responsive.** Portrait stacks the controls under the neck; landscape and
   desktop move them into a side panel so the neck gets the full width.
+- **Share a screen.** In a browser, one person generates a 6-character code
+  and the other types it in. After that the two screens stay in sync: either
+  person can change the root, scale, chord, CAGED shape, tuning or tapped
+  note, and the other sees the same change. The browsers talk directly to
+  each other; a public signaling service is used only to introduce them.
 
 ## Running it
 
@@ -101,14 +109,20 @@ lib/
   widgets/
     fretboard_geometry.dart   Where everything sits on the neck
     fretboard_painter.dart    The CustomPainter that draws it
-    fretboard_view.dart       The neck widget, including tap handling
+    fretboard_view.dart       The neck widget, including tap and pencil handling
     controls.dart             Root, scale, chord, notes, tuning and display controls
     pickers.dart              Bottom-sheet pickers
+    share_panel.dart          Host or join a shared screen
   screens/
     home_screen.dart  Responsive layout and header
 
+  share/
+    share_session.dart        Keeps two browsers on the same screen
+    share_transport_web.dart  Peer-to-peer WebRTC data channel
+    fretboard_snapshot.dart   The choices that travel between peers
   state/
     fretboard_controller.dart  What the user has selected
+    sketch.dart               Freehand marks on the neck
   theme.dart          Colors and text styles
   main.dart           Entry point
 test/

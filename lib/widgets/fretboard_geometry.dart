@@ -129,6 +129,26 @@ class FretboardGeometry {
     );
   }
 
+  /// Converts a local view point into neck space for a scribble.
+  ///
+  /// `dx` is the distance from the nut as a fraction of the neck length, and
+  /// `dy` is the distance down the view as a fraction of its height.
+  Offset sketchFromLocal(Offset local) {
+    final double distanceFromNut = leftHanded
+        ? (size.width - openLane) - local.dx
+        : local.dx - openLane;
+    return Offset(distanceFromNut / neckLength, local.dy / size.height);
+  }
+
+  /// Converts a neck-space scribble point back onto the current view.
+  Offset localFromSketch(Offset sketch) {
+    final double distance = sketch.dx * neckLength;
+    final double x = leftHanded
+        ? (size.width - openLane) - distance
+        : openLane + distance;
+    return Offset(x, sketch.dy * size.height);
+  }
+
   /// The string and fret nearest to [point], or null when the tap is too far
   /// from any position to be meant for one.
   (int string, int fret)? hitTest(Offset point) {

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../music/music.dart';
+import '../state/sketch.dart';
 import '../theme.dart';
 import 'fretboard_geometry.dart';
 
@@ -55,6 +56,8 @@ class FretboardPainter extends CustomPainter {
     this.cagedShape,
     this.barreFrets = const <int>[],
     this.mutedStrings = const <bool>[],
+    this.strokes = const <SketchStroke>[],
+    this.sketchRevision = 0,
   });
 
   final Fretboard fretboard;
@@ -67,6 +70,12 @@ class FretboardPainter extends CustomPainter {
 
   /// Strings the current fingering does not play, marked with `x`.
   final List<bool> mutedStrings;
+
+  /// Freehand marks drawn on top of the neck.
+  final List<SketchStroke> strokes;
+
+  /// Revision of [strokes], used to decide when to repaint.
+  final int sketchRevision;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -86,6 +95,34 @@ class FretboardPainter extends CustomPainter {
     _paintFretNumbers(canvas, geometry);
     _paintNotes(canvas, geometry);
     _paintMuteMarkers(canvas, geometry);
+    _paintStrokes(canvas, geometry);
+  }
+
+  void _paintStrokes(Canvas canvas, FretboardGeometry geometry) {
+    for (final SketchStroke stroke in strokes) {
+      if (stroke.points.isEmpty) continue;
+      final Paint paint = Paint()
+        ..color = FretboardColors.sketch
+        ..strokeWidth = (stroke.width * geometry.size.height).clamp(2.0, 6.0)
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..style = PaintingStyle.stroke;
+      if (stroke.points.length == 1) {
+        canvas.drawCircle(
+          geometry.localFromSketch(stroke.points.first),
+          paint.strokeWidth / 2,
+          Paint()..color = FretboardColors.sketch,
+        );
+        continue;
+      }
+      final Offset start = geometry.localFromSketch(stroke.points.first);
+      final Path path = Path()..moveTo(start.dx, start.dy);
+      for (int i = 1; i < stroke.points.length; i++) {
+        final Offset point = geometry.localFromSketch(stroke.points[i]);
+        path.lineTo(point.dx, point.dy);
+      }
+      canvas.drawPath(path, paint);
+    }
   }
 
   bool _stringMuted(int string) =>
@@ -567,7 +604,8 @@ class FretboardPainter extends CustomPainter {
       old.cagedShape != cagedShape ||
       !_sameWindows(old.cagedWindows, cagedWindows) ||
       !_sameFrets(old.barreFrets, barreFrets) ||
-      !_sameMutes(old.mutedStrings, mutedStrings);
+      !_sameMutes(old.mutedStrings, mutedStrings) ||
+      old.sketchRevision != sketchRevision;
 }
 
 bool _sameWindows(List<FretWindow>? a, List<FretWindow>? b) {

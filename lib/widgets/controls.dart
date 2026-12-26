@@ -1,17 +1,24 @@
 import 'package:flutter/material.dart';
 
 import '../music/music.dart';
+import '../share/share_session.dart';
 import '../state/fretboard_controller.dart';
 import '../theme.dart';
 import 'pickers.dart';
+import 'share_panel.dart';
 
 /// The stack of controls: what to show, in what key, in what tuning, and how
 /// to draw it. Scrolls, so it fits a phone in portrait and a side panel in
 /// landscape alike.
 class ControlPanel extends StatelessWidget {
-  const ControlPanel({super.key, required this.controller});
+  const ControlPanel({
+    super.key,
+    required this.controller,
+    required this.session,
+  });
 
   final FretboardController controller;
+  final ShareSession session;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +85,8 @@ class ControlPanel extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         _LeftHandedSwitch(controller: controller),
+        const SizedBox(height: 16),
+        SharePanel(session: session),
       ],
     );
   }

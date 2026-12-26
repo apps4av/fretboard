@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../music/music.dart';
+import '../share/share_session.dart';
 import '../state/fretboard_controller.dart';
 import '../theme.dart';
 import '../widgets/controls.dart';
@@ -12,9 +13,14 @@ import '../widgets/fretboard_view.dart';
 /// stacks the controls underneath it; anything wider moves them into a side
 /// panel so the neck gets the full width.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.controller});
+  const HomeScreen({
+    super.key,
+    required this.controller,
+    required this.session,
+  });
 
   final FretboardController controller;
+  final ShareSession session;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +51,7 @@ class HomeScreen extends StatelessWidget {
 
     return Column(
       children: <Widget>[
-        _Header(controller: controller, compact: true),
+        _Header(controller: controller, session: session, compact: true),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
@@ -59,7 +65,7 @@ class HomeScreen extends StatelessWidget {
             border: Border(top: BorderSide(color: FretboardColors.border)),
             borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
           ),
-          child: ControlPanel(controller: controller),
+          child: ControlPanel(controller: controller, session: session),
         ),
       ],
     );
@@ -78,12 +84,12 @@ class HomeScreen extends StatelessWidget {
             color: FretboardColors.surface,
             border: Border(right: BorderSide(color: FretboardColors.border)),
           ),
-          child: ControlPanel(controller: controller),
+          child: ControlPanel(controller: controller, session: session),
         ),
         Expanded(
           child: Column(
             children: <Widget>[
-              _Header(controller: controller, compact: false),
+              _Header(controller: controller, session: session, compact: false),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -99,9 +105,14 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.controller, required this.compact});
+  const _Header({
+    required this.controller,
+    required this.session,
+    required this.compact,
+  });
 
   final FretboardController controller;
+  final ShareSession session;
   final bool compact;
 
   @override
@@ -109,109 +120,123 @@ class _Header extends StatelessWidget {
     final NoteSet noteSet = controller.noteSet;
     final FretboardNote? focused = controller.focusedNote;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, compact ? 12 : 14, 16, 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
+    return AnimatedBuilder(
+      animation: session,
+      builder: (BuildContext context, _) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(16, compact ? 12 : 14, 16, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(
-                      noteSet.kindLabel.toUpperCase(),
-                      style: const TextStyle(
-                        color: FretboardColors.accent,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.4,
-                      ),
+                    Row(
+                      children: <Widget>[
+                        Text(
+                          noteSet.kindLabel.toUpperCase(),
+                          style: const TextStyle(
+                            color: FretboardColors.accent,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.4,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          controller.tuning.name.toUpperCase(),
+                          style: const TextStyle(
+                            color: FretboardColors.textMuted,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.4,
+                          ),
+                        ),
+                        if (controller.caged != null) ...<Widget>[
+                          const SizedBox(width: 8),
+                          Text(
+                            controller.caged!.name.toUpperCase(),
+                            style: const TextStyle(
+                              color: FretboardColors.textMuted,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.4,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            controller.cagedBarreFrets.isEmpty
+                                ? 'OPEN SHAPE'
+                                : 'BARRE ${controller.cagedBarreFrets.join(', ')}',
+                            style: const TextStyle(
+                              color: FretboardColors.root,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.4,
+                            ),
+                          ),
+                        ],
+                        if (controller.leftHanded) ...<Widget>[
+                          const SizedBox(width: 8),
+                          const Text(
+                            'LEFT-HANDED',
+                            style: TextStyle(
+                              color: FretboardColors.textMuted,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.4,
+                            ),
+                          ),
+                        ],
+                        if (session.isConnected) ...<Widget>[
+                          const SizedBox(width: 8),
+                          const Text(
+                            'SHARING',
+                            style: TextStyle(
+                              color: FretboardColors.accent,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.4,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(height: 2),
                     Text(
-                      controller.tuning.name.toUpperCase(),
-                      style: const TextStyle(
-                        color: FretboardColors.textMuted,
-                        fontSize: 10.5,
+                      noteSet.name,
+                      style: TextStyle(
+                        color: FretboardColors.textPrimary,
+                        fontSize: compact ? 23 : 26,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 1.4,
+                        letterSpacing: -0.4,
+                        height: 1.1,
                       ),
                     ),
-                    if (controller.caged != null) ...<Widget>[
-                      const SizedBox(width: 8),
-                      Text(
-                        controller.caged!.name.toUpperCase(),
-                        style: const TextStyle(
-                          color: FretboardColors.textMuted,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.4,
-                        ),
+                    const SizedBox(height: 3),
+                    Text(
+                      _detail(noteSet, focused),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: focused != null
+                            ? FretboardColors.accent
+                            : FretboardColors.textSecondary,
+                        fontSize: 12.5,
+                        letterSpacing: 0.3,
+                        fontWeight: FontWeight.w500,
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        controller.cagedBarreFrets.isEmpty
-                            ? 'OPEN SHAPE'
-                            : 'BARRE ${controller.cagedBarreFrets.join(', ')}',
-                        style: const TextStyle(
-                          color: FretboardColors.root,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.4,
-                        ),
-                      ),
-                    ],
-                    if (controller.leftHanded) ...<Widget>[
-                      const SizedBox(width: 8),
-                      const Text(
-                        'LEFT-HANDED',
-                        style: TextStyle(
-                          color: FretboardColors.textMuted,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.4,
-                        ),
-                      ),
-                    ],
+                    ),
                   ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  noteSet.name,
-                  style: TextStyle(
-                    color: FretboardColors.textPrimary,
-                    fontSize: compact ? 23 : 26,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
-                    height: 1.1,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  _detail(noteSet, focused),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: focused != null
-                        ? FretboardColors.accent
-                        : FretboardColors.textSecondary,
-                    fontSize: 12.5,
-                    letterSpacing: 0.3,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 12),
+              SketchTools(controller: controller),
+            ],
           ),
-          const SizedBox(width: 12),
-          _Legend(
-            kindLabel: noteSet.kindLabel,
-            showBass: noteSet.bassPitchClass != null,
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -235,65 +260,5 @@ class _Header extends StatelessWidget {
         ? 'degree ${note.degree!.label}'
         : 'outside the ${controller.noteSet.kindLabel.toLowerCase()}';
     return '$position   ·   ${note.spelledNote.name}${note.pitch.octave}   ·   $role';
-  }
-}
-
-class _Legend extends StatelessWidget {
-  const _Legend({required this.kindLabel, required this.showBass});
-
-  final String kindLabel;
-  final bool showBass;
-
-  @override
-  Widget build(BuildContext context) {
-    final String toneLabel = kindLabel == 'Notes' ? 'Note' : '$kindLabel tone';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: <Widget>[
-        const _LegendRow(color: FretboardColors.root, label: 'Root'),
-        if (showBass) ...<Widget>[
-          const SizedBox(height: 5),
-          const _LegendRow(color: FretboardColors.bass, label: 'Bass'),
-        ],
-        const SizedBox(height: 5),
-        _LegendRow(color: FretboardColors.accent, label: toneLabel),
-      ],
-    );
-  }
-}
-
-class _LegendRow extends StatelessWidget {
-  const _LegendRow({required this.color, required this.label});
-
-  final Color color;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Container(
-          width: 11,
-          height: 11,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-            boxShadow: <BoxShadow>[
-              BoxShadow(color: color.withValues(alpha: 0.45), blurRadius: 5),
-            ],
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: const TextStyle(
-            color: FretboardColors.textSecondary,
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
-    );
   }
 }

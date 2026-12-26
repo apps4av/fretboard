@@ -34,6 +34,9 @@ abstract final class FretboardColors {
   static const Color nut = Color(0xFFE8DFCB);
   static const Color inlay = Color(0xFFD7D2C6);
   static const Color stringColor = Color(0xFFD4DAE3);
+
+  /// Freehand marks on the neck.
+  static const Color sketch = Color(0xFF22C55E);
 }
 
 ThemeData buildFretboardTheme() {
