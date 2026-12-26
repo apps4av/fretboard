@@ -1,24 +1,31 @@
 # Fretboard
 
 An interactive guitar fretboard visualizer built with Flutter. Pick a root note
-and a scale or chord, and every place it falls on the neck lights up — with note
-names or scale degrees on the dots, and the roots picked out in gold.
+and a scale or chord, and every place it falls on the neck lights up — or switch
+to Notes to see every position labelled. Note names sit on the dots, the degree
+number sits beside each note, and the roots are picked out in gold.
 
 Phone first, for iOS and Android, and it runs in a desktop browser too.
 
 ## What it does
 
-- **A neck drawn to scale.** Six strings and 12 frets — one full octave, after
-  which every shape repeats — laid out side on with the nut at the left, the low
-  E along the bottom and the high E along the top. Proportional fret spacing, a
-  bone nut, position inlays, fret numbers and strings that thicken towards the
-  low E.
-- **Scales and chords.** 14 scales — major, natural minor, the five other modes,
-  major and minor pentatonic, major and minor blues, harmonic and melodic minor,
-  whole tone — and 22 chord qualities from triads and sevenths through ninths
-  and altered dominants.
-- **Note names or degrees.** Put note names on the dots, switch to scale degrees
-  to see where the b3 and the b7 sit, or clear the labels entirely.
+- **A neck drawn to scale.** Six strings and 15 frets, laid out side on with the
+  nut at the left, the low E along the bottom and the high E along the top.
+  Proportional fret spacing, a bone nut, position inlays, fret numbers and
+  strings that thicken towards the low E.
+- **Scales, chords and notes.** 14 scales — major, natural minor, the five other
+  modes, major and minor pentatonic, major and minor blues, harmonic and melodic
+  minor, whole tone — 22 chord qualities from triads and sevenths through ninths
+  and altered dominants, and a Notes view that labels every fret on the neck.
+- **CAGED positions.** Isolate the C, A, G, E or D shape for the current root.
+  The matching fret window lights up, the barre fret is marked in gold, and
+  only the notes inside the box stay labelled. Every open-string note stays
+  visible at the nut, including on muted strings and in front of a barre. A
+  muted string is dimmed and marked with `x`, so it is clear not to play it.
+- **Chord inversions.** Put the 3rd, 5th or 7th in the bass. The header uses
+  slash-chord names such as `Am/C`, and the bass notes are marked in rose.
+- **Note names and degrees.** Each highlighted dot shows the note name, with the
+  scale or chord degree sitting beside it.
 - **Eight tunings.** Standard, drop D, open G, half step down, full step down,
   DADGAD, open D and open E. The shapes follow the tuning.
 - **Left-handed mode.** Mirrors the neck, putting the nut on the right.
@@ -70,7 +77,7 @@ python3 -m http.server 8080 --directory build/web
 flutter test
 ```
 
-119 tests cover the music theory, the neck geometry and the screen itself.
+The tests cover the music theory, the neck geometry and the screen itself.
 
 ## How the code is laid out
 
@@ -81,15 +88,17 @@ lib/
     degree.dart       Scale degrees, and how they spell against a root
     scale.dart        Scale definitions
     chord.dart        Chord definitions
+    caged.dart        CAGED shapes and the fret windows they occupy
+    chord_voicing.dart  Guitar fingerings for each CAGED shape
     tuning.dart       Open-string tunings
-    note_set.dart     A root plus degrees: what is highlighted
+    note_set.dart     A root plus degrees: what is highlighted, including all notes
     fretboard.dart    Maps a note set onto strings and frets
     music.dart        Barrel export
   widgets/
     fretboard_geometry.dart   Where everything sits on the neck
     fretboard_painter.dart    The CustomPainter that draws it
     fretboard_view.dart       The neck widget, including tap handling
-    controls.dart             Root, scale, tuning and display controls
+    controls.dart             Root, scale, chord, notes, tuning and display controls
     pickers.dart              Bottom-sheet pickers
   screens/
     home_screen.dart  Responsive layout and header
@@ -109,10 +118,9 @@ tested — and reused — on its own.
 
 ### A note on spelling
 
-Notes carry a letter and an accidental rather than a single number, so the app
-can name them the way a player would. The b3 of A is C, not B#; F# major spells
-its seventh E#, not F; and a C diminished 7th spells its seventh Bbb. Degrees
-know how many letters they sit above the root, and the accidental follows.
+Note names on the neck, in the header, and in the root picker use sharps only:
+C, C#, D, D#, E, F, F#, G, G#, A, A#, B. Degree labels still use flats where
+the interval is a flat degree, such as `b3`.
 
 ### A note on fret spacing
 
@@ -120,5 +128,5 @@ Real fret spacing shrinks geometrically — each fret sits where the remaining
 string length is divided by the twelfth root of two, which puts the twelfth fret
 at the halfway point. Drawn exactly, the top frets get tight for a labelled dot,
 so the layout blends a little uniform spacing into the true spacing. The neck
-keeps the taper of a real one while fret 12 stays readable.
+keeps the taper of a real one while the top frets stay readable.
 # fretboard

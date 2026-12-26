@@ -41,7 +41,9 @@ class Note implements Comparable<Note> {
   /// Respells this note as the nearest name with at most one accidental,
   /// preferring sharps unless [preferFlats] is set.
   Note simplified({bool preferFlats = false}) {
-    final List<Note> candidates = preferFlats ? _flatSpellings : _sharpSpellings;
+    final List<Note> candidates = preferFlats
+        ? _flatSpellings
+        : _sharpSpellings;
     return candidates[pitchClass];
   }
 
@@ -50,9 +52,7 @@ class Note implements Comparable<Note> {
 
   @override
   bool operator ==(Object other) =>
-      other is Note &&
-      other.letter == letter &&
-      other.accidental == accidental;
+      other is Note && other.letter == letter && other.accidental == accidental;
 
   @override
   int get hashCode => Object.hash(letter, accidental);
@@ -118,20 +118,19 @@ const List<Note> _flatSpellings = <Note>[
   Note(Letter.b),
 ];
 
-/// The twelve root notes offered in the picker, spelled the way guitarists
-/// usually name keys.
+/// The twelve root notes offered in the picker, named with sharps.
 const List<Note> rootNoteChoices = <Note>[
   Note(Letter.c),
   Note(Letter.c, 1),
   Note(Letter.d),
-  Note(Letter.e, -1),
+  Note(Letter.d, 1),
   Note(Letter.e),
   Note(Letter.f),
   Note(Letter.f, 1),
   Note(Letter.g),
-  Note(Letter.a, -1),
+  Note(Letter.g, 1),
   Note(Letter.a),
-  Note(Letter.b, -1),
+  Note(Letter.a, 1),
   Note(Letter.b),
 ];
 
@@ -160,8 +159,9 @@ class Pitch {
 
   /// Parses a pitch such as `E2`, `F#3` or `Bb4`.
   static Pitch parse(String text) {
-    final RegExpMatch? match =
-        RegExp(r'^([A-Ga-g][#b\u266f\u266d]*)(-?\d+)$').firstMatch(text.trim());
+    final RegExpMatch? match = RegExp(
+      r'^([A-Ga-g][#b\u266f\u266d]*)(-?\d+)$',
+    ).firstMatch(text.trim());
     if (match == null) {
       throw FormatException('Unrecognized pitch', text);
     }

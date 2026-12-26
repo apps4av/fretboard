@@ -70,13 +70,7 @@ const ScaleType naturalMinorScale = ScaleType(
 const ScaleType majorPentatonicScale = ScaleType(
   name: 'Major Pentatonic',
   family: ScaleFamily.pentatonicAndBlues,
-  degrees: <Degree>[
-    Degree(1),
-    Degree(2),
-    Degree(3),
-    Degree(5),
-    Degree(6),
-  ],
+  degrees: <Degree>[Degree(1), Degree(2), Degree(3), Degree(5), Degree(6)],
 );
 
 const ScaleType minorPentatonicScale = ScaleType(

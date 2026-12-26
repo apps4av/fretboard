@@ -31,6 +31,20 @@ class ChordType {
 
   int get noteCount => degrees.length;
 
+  /// Highest inversion this chord can take. Triads stop at the 2nd, seventh
+  /// chords and ninths at the 3rd, and a power chord at the 1st.
+  int get maxInversion {
+    final int tones = degrees.length < 4 ? degrees.length : 4;
+    return tones - 1;
+  }
+
+  /// The chord tone that sits in the bass for [inversion], counting 0 as root
+  /// position.
+  Degree bassDegree(int inversion) {
+    RangeError.checkValueInInterval(inversion, 0, maxInversion, 'inversion');
+    return degrees[inversion];
+  }
+
   @override
   String toString() => name;
 }
@@ -151,13 +165,7 @@ const ChordType dominantNinth = ChordType(
   name: 'Dominant 9th',
   symbol: '9',
   family: ChordFamily.extended,
-  degrees: <Degree>[
-    Degree(1),
-    Degree(3),
-    Degree(5),
-    Degree(7, -1),
-    Degree(9),
-  ],
+  degrees: <Degree>[Degree(1), Degree(3), Degree(5), Degree(7, -1), Degree(9)],
 );
 
 const ChordType majorNinth = ChordType(

@@ -3,43 +3,90 @@ import 'degree.dart';
 import 'note.dart';
 import 'scale.dart';
 
+/// The twelve chromatic degrees, used when every note on the neck is shown.
+const List<Degree> chromaticDegrees = <Degree>[
+  Degree(1),
+  Degree(2, -1),
+  Degree(2),
+  Degree(3, -1),
+  Degree(3),
+  Degree(4),
+  Degree(5, -1),
+  Degree(5),
+  Degree(6, -1),
+  Degree(6),
+  Degree(7, -1),
+  Degree(7),
+];
+
 /// The notes currently highlighted on the fretboard: a root plus the degrees
-/// of the chosen scale or chord.
+/// of the chosen scale, chord, or the full chromatic set.
 class NoteSet {
   NoteSet({
     required this.root,
     required List<Degree> degrees,
     required this.name,
     required this.kindLabel,
-  })  : degrees = List<Degree>.unmodifiable(degrees),
-        _degreeByPitchClass = _indexByPitchClass(root, degrees);
+    this.inversion = 0,
+    this.bassPitchClass,
+  }) : degrees = List<Degree>.unmodifiable(degrees),
+       _degreeByPitchClass = _indexByPitchClass(root, degrees);
 
-  /// The scale or chord root, spelled as the user picked it.
+  /// The scale, chord, or notes root, spelled as the user picked it.
   final Note root;
 
   final List<Degree> degrees;
 
-  /// Full name shown in the header, such as `A Minor Pentatonic` or `Am7`.
+  /// Full name shown in the header, such as `A Minor Pentatonic`, `Am7` or
+  /// `A Notes`.
   final String name;
 
-  /// Either `Scale` or `Chord`, for labelling the header.
+  /// `Scale`, `Chord` or `Notes`, for labelling the header.
   final String kindLabel;
+
+  /// Chord inversion, 0 for root position. Always 0 for scales and notes.
+  final int inversion;
+
+  /// Pitch class of the bass note when a chord is inverted, otherwise null.
+  final int? bassPitchClass;
 
   final Map<int, Degree> _degreeByPitchClass;
 
-  factory NoteSet.scale(Note root, ScaleType scale) => NoteSet(
-        root: root,
-        degrees: scale.degrees,
-        name: '${root.name} ${scale.compactName}',
-        kindLabel: 'Scale',
-      );
+  /// Whether [pitchClass] is the inverted bass, and not the root.
+  bool isBass(int pitchClass) =>
+      bassPitchClass != null &&
+      bassPitchClass != root.pitchClass &&
+      pitchClass % 12 == bassPitchClass;
 
-  factory NoteSet.chord(Note root, ChordType chord) => NoteSet(
-        root: root,
-        degrees: chord.degrees,
-        name: '${root.name}${chord.symbol}',
-        kindLabel: 'Chord',
-      );
+  factory NoteSet.scale(Note root, ScaleType scale) => NoteSet(
+    root: root,
+    degrees: scale.degrees,
+    name: '${root.name} ${scale.compactName}',
+    kindLabel: 'Scale',
+  );
+
+  factory NoteSet.chord(Note root, ChordType chord, {int inversion = 0}) {
+    final int resolved = inversion.clamp(0, chord.maxInversion);
+    final Degree bass = chord.bassDegree(resolved);
+    final Note bassNote = bass.spellFrom(root).simplified();
+    final String baseName = '${root.name}${chord.symbol}';
+    return NoteSet(
+      root: root,
+      degrees: chord.degrees,
+      name: resolved == 0 ? baseName : '$baseName/${bassNote.name}',
+      kindLabel: 'Chord',
+      inversion: resolved,
+      bassPitchClass: resolved == 0 ? null : bassNote.pitchClass,
+    );
+  }
+
+  /// Every pitch class, spelled from [root] so the labels follow the key.
+  factory NoteSet.notes(Note root) => NoteSet(
+    root: root,
+    degrees: chromaticDegrees,
+    name: '${root.name} Notes',
+    kindLabel: 'Notes',
+  );
 
   static Map<int, Degree> _indexByPitchClass(Note root, List<Degree> degrees) {
     final Map<int, Degree> result = <int, Degree>{};
@@ -65,13 +112,20 @@ class NoteSet {
     if (degree == null) {
       return Pitch.fromMidi(60 + (pitchClass % 12)).note;
     }
-    return degree.spellFrom(root);
+    return degree.spellFrom(root).simplified();
   }
 
-  /// The notes of the set in ascending order from the root.
-  List<Note> get notes => degrees
-      .map((Degree degree) => degree.spellFrom(root))
-      .toList(growable: false);
+  /// The notes of the set, starting from the root or from the inverted bass.
+  List<Note> get notes {
+    final List<Note> spelled = degrees
+        .map((Degree degree) => degree.spellFrom(root).simplified())
+        .toList(growable: false);
+    if (inversion == 0 || inversion >= spelled.length) return spelled;
+    return <Note>[
+      ...spelled.sublist(inversion),
+      ...spelled.sublist(0, inversion),
+    ];
+  }
 
   /// The note names of the set, such as `A C D E G`.
   String get noteSummary => notes.map((Note note) => note.name).join(' ');

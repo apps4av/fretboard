@@ -57,10 +57,12 @@ void main() {
     });
 
     test('no two chords share a name or a symbol', () {
-      final Set<String> names =
-          allChordTypes.map((ChordType chord) => chord.name).toSet();
-      final Set<String> symbols =
-          allChordTypes.map((ChordType chord) => chord.symbol).toSet();
+      final Set<String> names = allChordTypes
+          .map((ChordType chord) => chord.name)
+          .toSet();
+      final Set<String> symbols = allChordTypes
+          .map((ChordType chord) => chord.symbol)
+          .toSet();
       expect(names.length, allChordTypes.length);
       expect(symbols.length, allChordTypes.length);
     });
@@ -68,8 +70,10 @@ void main() {
 
   group('chord spelling', () {
     test('C major is C E G', () {
-      expect(NoteSet.chord(const Note(Letter.c), majorTriad).noteSummary,
-          'C E G');
+      expect(
+        NoteSet.chord(const Note(Letter.c), majorTriad).noteSummary,
+        'C E G',
+      );
     });
 
     test('A minor 7 is A C E G and is named Am7', () {
@@ -79,26 +83,33 @@ void main() {
       expect(set.degreeSummary, '1 b3 5 b7');
     });
 
-    test('C diminished 7 spells the seventh as Bbb', () {
-      expect(NoteSet.chord(const Note(Letter.c), diminishedSeventh).noteSummary,
-          'C Eb Gb Bbb');
+    test('C diminished 7 names its tones with sharps', () {
+      expect(
+        NoteSet.chord(const Note(Letter.c), diminishedSeventh).noteSummary,
+        'C D# F# A',
+      );
     });
 
     test('G7 is G B D F', () {
-      expect(NoteSet.chord(const Note(Letter.g), dominantSeventh).noteSummary,
-          'G B D F');
+      expect(
+        NoteSet.chord(const Note(Letter.g), dominantSeventh).noteSummary,
+        'G B D F',
+      );
     });
 
-    test('a triad never repeats a letter', () {
+    test('a triad never repeats a pitch class', () {
       for (final ChordType chord in allChordTypes) {
         if (chord.family != ChordFamily.triads || chord == powerChord) continue;
         for (final Note root in rootNoteChoices) {
-          final List<Letter> letters = NoteSet.chord(root, chord)
-              .notes
-              .map((Note note) => note.letter)
-              .toList();
-          expect(letters.toSet().length, letters.length,
-              reason: '${root.name}${chord.symbol} repeats a letter');
+          final List<int> pitchClasses = NoteSet.chord(
+            root,
+            chord,
+          ).notes.map((Note note) => note.pitchClass).toList();
+          expect(
+            pitchClasses.toSet().length,
+            pitchClasses.length,
+            reason: '${root.name}${chord.symbol} repeats a pitch',
+          );
         }
       }
     });
@@ -106,13 +117,26 @@ void main() {
 
   group('NoteSet membership', () {
     test('contains answers for pitch classes in and out of the set', () {
-      final NoteSet aMinorPentatonic =
-          NoteSet.scale(const Note(Letter.a), minorPentatonicScale);
-      expect(aMinorPentatonic.contains(const Note(Letter.a).pitchClass), isTrue);
-      expect(aMinorPentatonic.contains(const Note(Letter.c).pitchClass), isTrue);
-      expect(aMinorPentatonic.contains(const Note(Letter.b).pitchClass), isFalse);
+      final NoteSet aMinorPentatonic = NoteSet.scale(
+        const Note(Letter.a),
+        minorPentatonicScale,
+      );
       expect(
-          aMinorPentatonic.contains(const Note(Letter.f).pitchClass), isFalse);
+        aMinorPentatonic.contains(const Note(Letter.a).pitchClass),
+        isTrue,
+      );
+      expect(
+        aMinorPentatonic.contains(const Note(Letter.c).pitchClass),
+        isTrue,
+      );
+      expect(
+        aMinorPentatonic.contains(const Note(Letter.b).pitchClass),
+        isFalse,
+      );
+      expect(
+        aMinorPentatonic.contains(const Note(Letter.f).pitchClass),
+        isFalse,
+      );
     });
 
     test('degreeFor names the role of each note', () {
@@ -127,6 +151,57 @@ void main() {
       final NoteSet cMajor = NoteSet.scale(const Note(Letter.c), majorScale);
       expect(cMajor.contains(12), isTrue);
       expect(cMajor.degreeFor(24)?.label, '1');
+    });
+
+    test('inversions rename the chord and put the bass first', () {
+      final NoteSet root = NoteSet.chord(const Note(Letter.a), minorTriad);
+      expect(root.name, 'Am');
+      expect(root.noteSummary, 'A C E');
+      expect(root.bassPitchClass, isNull);
+
+      final NoteSet first = NoteSet.chord(
+        const Note(Letter.a),
+        minorTriad,
+        inversion: 1,
+      );
+      expect(first.name, 'Am/C');
+      expect(first.noteSummary, 'C E A');
+      expect(first.isBass(const Note(Letter.c).pitchClass), isTrue);
+      expect(first.isBass(const Note(Letter.a).pitchClass), isFalse);
+
+      final NoteSet second = NoteSet.chord(
+        const Note(Letter.a),
+        minorTriad,
+        inversion: 2,
+      );
+      expect(second.name, 'Am/E');
+      expect(second.noteSummary, 'E A C');
+    });
+
+    test('a seventh chord can take a third inversion', () {
+      expect(dominantSeventh.maxInversion, 3);
+      expect(minorTriad.maxInversion, 2);
+      expect(powerChord.maxInversion, 1);
+      final NoteSet third = NoteSet.chord(
+        const Note(Letter.a),
+        dominantSeventh,
+        inversion: 3,
+      );
+      expect(third.name, 'A7/G');
+      expect(third.noteSummary, 'G A C# E');
+    });
+
+    test('the notes set holds every pitch class', () {
+      final NoteSet notes = NoteSet.notes(const Note(Letter.a));
+      expect(notes.name, 'A Notes');
+      expect(notes.kindLabel, 'Notes');
+      expect(notes.degrees, hasLength(12));
+      for (int pitchClass = 0; pitchClass < 12; pitchClass++) {
+        expect(notes.contains(pitchClass), isTrue);
+        expect(notes.degreeFor(pitchClass), isNotNull);
+      }
+      expect(notes.noteSummary, 'A A# B C C# D D# E F F# G G#');
+      expect(notes.degreeSummary, '1 b2 2 b3 3 4 b5 5 b6 6 b7 7');
     });
   });
 }

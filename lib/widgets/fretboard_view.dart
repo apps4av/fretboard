@@ -27,17 +27,23 @@ class FretboardView extends StatelessWidget {
           onTapUp: (TapUpDetails details) {
             final (int, int)? hit = geometry.hitTest(details.localPosition);
             if (hit == null) return;
-            controller.focusedNote = controller.fretboard
-                .noteAt(hit.$1, hit.$2, controller.noteSet);
+            controller.focusedNote = controller.fretboard.noteAt(
+              hit.$1,
+              hit.$2,
+              controller.noteSet,
+            );
           },
           child: CustomPaint(
             size: size,
             painter: FretboardPainter(
               fretboard: controller.fretboard,
               noteSet: controller.noteSet,
-              labelStyle: controller.labelStyle,
               leftHanded: controller.leftHanded,
               focusedNote: controller.focusedNote,
+              cagedWindows: controller.cagedWindows,
+              cagedShape: controller.caged,
+              barreFrets: controller.cagedBarreFrets,
+              mutedStrings: controller.mutedStrings,
             ),
           ),
         );

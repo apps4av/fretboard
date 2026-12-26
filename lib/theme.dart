@@ -22,6 +22,10 @@ abstract final class FretboardColors {
   static const Color root = Color(0xFFF6B93B);
   static const Color rootDark = Color(0xFF2A1C02);
 
+  /// Inverted bass notes, distinct from both the root and the other chord tones.
+  static const Color bass = Color(0xFFFB7185);
+  static const Color bassDark = Color(0xFF3B0A14);
+
   static const Color neckDark = Color(0xFF3B2416);
   static const Color neckMid = Color(0xFF6A4526);
   static const Color neckLight = Color(0xFF7E5531);
@@ -33,16 +37,17 @@ abstract final class FretboardColors {
 }
 
 ThemeData buildFretboardTheme() {
-  final ColorScheme scheme = ColorScheme.fromSeed(
-    seedColor: FretboardColors.accent,
-    brightness: Brightness.dark,
-  ).copyWith(
-    surface: FretboardColors.background,
-    primary: FretboardColors.accent,
-    onPrimary: FretboardColors.accentDark,
-    secondary: FretboardColors.root,
-    outline: FretboardColors.border,
-  );
+  final ColorScheme scheme =
+      ColorScheme.fromSeed(
+        seedColor: FretboardColors.accent,
+        brightness: Brightness.dark,
+      ).copyWith(
+        surface: FretboardColors.background,
+        primary: FretboardColors.accent,
+        onPrimary: FretboardColors.accentDark,
+        secondary: FretboardColors.root,
+        outline: FretboardColors.border,
+      );
 
   return ThemeData(
     useMaterial3: true,
@@ -77,8 +82,9 @@ ThemeData buildFretboardTheme() {
     ),
     dropdownMenuTheme: DropdownMenuThemeData(
       menuStyle: MenuStyle(
-        backgroundColor:
-            WidgetStatePropertyAll<Color>(FretboardColors.surfaceRaised),
+        backgroundColor: WidgetStatePropertyAll<Color>(
+          FretboardColors.surfaceRaised,
+        ),
         surfaceTintColor: const WidgetStatePropertyAll<Color>(
           Colors.transparent,
         ),

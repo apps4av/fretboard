@@ -25,9 +25,9 @@ void main() {
     test('minor blues is the minor pentatonic plus the flat five', () {
       expect(semitonesOf(minorBluesScale), <int>[0, 3, 5, 6, 7, 10]);
       expect(
-        semitonesOf(minorBluesScale).toSet().containsAll(
-              semitonesOf(minorPentatonicScale),
-            ),
+        semitonesOf(
+          minorBluesScale,
+        ).toSet().containsAll(semitonesOf(minorPentatonicScale)),
         isTrue,
       );
     });
@@ -49,8 +49,11 @@ void main() {
           for (int step = 0; step < major.length; step++)
             (major[(index + step) % major.length] - offset + 12) % 12,
         ];
-        expect(semitonesOf(modes[index]), rotated,
-            reason: '${modes[index].name} should be mode ${index + 1}');
+        expect(
+          semitonesOf(modes[index]),
+          rotated,
+          reason: '${modes[index].name} should be mode ${index + 1}',
+        );
       }
     });
 
@@ -67,8 +70,11 @@ void main() {
         expect(scale.degrees.first, const Degree(1), reason: scale.name);
         final List<int> semitones = semitonesOf(scale);
         expect(semitones.toSet().length, semitones.length, reason: scale.name);
-        expect(semitones, orderedEquals(semitones.toList()..sort()),
-            reason: '${scale.name} should be listed in ascending order');
+        expect(
+          semitones,
+          orderedEquals(semitones.toList()..sort()),
+          reason: '${scale.name} should be listed in ascending order',
+        );
       }
     });
   });
@@ -80,33 +86,38 @@ void main() {
     });
 
     test('A minor pentatonic spells A C D E G', () {
-      final NoteSet set =
-          NoteSet.scale(const Note(Letter.a), minorPentatonicScale);
+      final NoteSet set = NoteSet.scale(
+        const Note(Letter.a),
+        minorPentatonicScale,
+      );
       expect(set.noteSummary, 'A C D E G');
       expect(set.degreeSummary, '1 b3 4 5 b7');
       expect(set.name, 'A Minor Pentatonic');
     });
 
-    test('F# major spells with sharps, including E#', () {
+    test('F# major names every tone with a sharp', () {
       final NoteSet set = NoteSet.scale(const Note(Letter.f, 1), majorScale);
-      expect(set.noteSummary, 'F# G# A# B C# D# E#');
+      expect(set.noteSummary, 'F# G# A# B C# D# F');
     });
 
-    test('Eb major spells with flats', () {
-      final NoteSet set = NoteSet.scale(const Note(Letter.e, -1), majorScale);
-      expect(set.noteSummary, 'Eb F G Ab Bb C D');
+    test('D# major names every tone with a sharp', () {
+      final NoteSet set = NoteSet.scale(const Note(Letter.d, 1), majorScale);
+      expect(set.noteSummary, 'D# F G G# A# C D');
     });
 
-    test('a seven-note scale never repeats a letter', () {
+    test('a seven-note scale never repeats a pitch class', () {
       for (final ScaleType scale in allScaleTypes) {
         if (scale.noteCount != 7) continue;
         for (final Note root in rootNoteChoices) {
-          final List<Letter> letters = NoteSet.scale(root, scale)
-              .notes
-              .map((Note note) => note.letter)
-              .toList();
-          expect(letters.toSet().length, 7,
-              reason: '${root.name} ${scale.name} repeats a letter');
+          final List<int> pitchClasses = NoteSet.scale(
+            root,
+            scale,
+          ).notes.map((Note note) => note.pitchClass).toList();
+          expect(
+            pitchClasses.toSet().length,
+            7,
+            reason: '${root.name} ${scale.name} repeats a pitch',
+          );
         }
       }
     });

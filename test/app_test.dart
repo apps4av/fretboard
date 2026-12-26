@@ -16,20 +16,27 @@ void main() {
   const Size phonePortrait = Size(390, 844);
   const Size desktop = Size(1280, 800);
 
-  group('the app opens on A minor pentatonic in standard tuning', () {
-    testWidgets('on a phone, with the controls stacked below the neck',
-        (WidgetTester tester) async {
+  group('the app opens on A Notes in standard tuning', () {
+    testWidgets('on a phone, with the controls stacked below the neck', (
+      WidgetTester tester,
+    ) async {
       await pumpApp(tester, phonePortrait);
-      expect(find.text('A Minor Pentatonic'), findsOneWidget);
+      expect(find.text('A Notes'), findsOneWidget);
       expect(find.text('STANDARD'), findsOneWidget);
-      expect(find.text('A C D E G   ·   1 b3 4 5 b7'), findsOneWidget);
+      expect(
+        find.text(
+          'A A# B C C# D D# E F F# G G#   ·   1 b2 2 b3 3 4 b5 5 b6 6 b7 7',
+        ),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('on a desktop window, with the controls in a side panel',
-        (WidgetTester tester) async {
+    testWidgets('on a desktop window, with the controls in a side panel', (
+      WidgetTester tester,
+    ) async {
       await pumpApp(tester, desktop);
-      expect(find.text('A Minor Pentatonic'), findsOneWidget);
+      expect(find.text('A Notes'), findsOneWidget);
       expect(find.text('STANDARD'), findsOneWidget);
       expect(find.text('Standard'), findsOneWidget);
       expect(find.text('E A D G B E'), findsOneWidget);
@@ -37,28 +44,94 @@ void main() {
     });
   });
 
-  testWidgets('picking a root note renames the selection',
-      (WidgetTester tester) async {
+  testWidgets('picking a root note renames the selection', (
+    WidgetTester tester,
+  ) async {
     await pumpApp(tester, desktop);
     await tester.tap(find.text('C'));
     await tester.pumpAndSettle();
-    expect(find.text('C Minor Pentatonic'), findsOneWidget);
-    expect(find.text('C Eb F G Bb   ·   1 b3 4 5 b7'), findsOneWidget);
+    expect(find.text('C Notes'), findsOneWidget);
+    expect(
+      find.text(
+        'C C# D D# E F F# G G# A A# B   ·   1 b2 2 b3 3 4 b5 5 b6 6 b7 7',
+      ),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('switching to chords offers chords instead of scales',
-      (WidgetTester tester) async {
+  testWidgets('switching to chords offers chords instead of scales', (
+    WidgetTester tester,
+  ) async {
     await pumpApp(tester, desktop);
     await tester.tap(find.text('Chord'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Am'), findsOneWidget);
-    expect(find.text('Minor'), findsOneWidget);
+    expect(find.text('A'), findsWidgets);
+    expect(find.text('Major'), findsOneWidget);
+    expect(find.text('A C# E   ·   1 3 5'), findsOneWidget);
+    expect(find.text('A Notes'), findsNothing);
+    expect(find.text('INVERSION'), findsOneWidget);
+    expect(find.text('All shapes'), findsOneWidget);
+  });
+
+  testWidgets('a first inversion is named as a slash chord', (
+    WidgetTester tester,
+  ) async {
+    await pumpApp(tester, desktop);
+    await tester.tap(find.text('Chord'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1st'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('A/C#'), findsOneWidget);
+    expect(find.text('C# E A   ·   1 3 5'), findsOneWidget);
+    expect(find.text('Bass'), findsOneWidget);
+  });
+
+  testWidgets('choosing a CAGED shape names it in the header', (
+    WidgetTester tester,
+  ) async {
+    await pumpApp(tester, desktop);
+    await tester.tap(find.text('All shapes'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('E shape'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('E SHAPE'), findsOneWidget);
+    expect(find.text('BARRE 5'), findsOneWidget);
+    expect(find.text('E shape'), findsOneWidget);
+    expect(find.text('frets 5–7  ·  barre fret 5'), findsOneWidget);
+  });
+
+  testWidgets('notes mode labels every pitch from the root', (
+    WidgetTester tester,
+  ) async {
+    await pumpApp(tester, desktop);
+
+    expect(find.text('A Notes'), findsOneWidget);
+    expect(find.text('NOTES'), findsOneWidget);
+    expect(
+      find.text(
+        'A A# B C C# D D# E F F# G G#   ·   1 b2 2 b3 3 4 b5 5 b6 6 b7 7',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Minor Pentatonic'), findsNothing);
     expect(find.text('A Minor Pentatonic'), findsNothing);
   });
 
-  testWidgets('choosing a tuning from the sheet updates the header',
-      (WidgetTester tester) async {
+  testWidgets('notes mode fits on a phone', (WidgetTester tester) async {
+    await pumpApp(tester, phonePortrait);
+
+    expect(find.text('A Notes'), findsOneWidget);
+    expect(find.text('Minor Pentatonic'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('choosing a tuning from the sheet updates the header', (
+    WidgetTester tester,
+  ) async {
     await pumpApp(tester, desktop);
     await tester.tap(find.text('Standard'));
     await tester.pumpAndSettle();
@@ -70,9 +143,12 @@ void main() {
     expect(find.text('D A D G B E'), findsOneWidget);
   });
 
-  testWidgets('choosing a scale from the sheet updates the header',
-      (WidgetTester tester) async {
+  testWidgets('choosing a scale from the sheet updates the header', (
+    WidgetTester tester,
+  ) async {
     await pumpApp(tester, desktop);
+    await tester.tap(find.text('Scale'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Minor Pentatonic'));
     await tester.pumpAndSettle();
 
@@ -83,8 +159,9 @@ void main() {
     expect(find.text('A B C D E F# G   ·   1 2 b3 4 5 6 b7'), findsOneWidget);
   });
 
-  testWidgets('the left-handed toggle is reflected in the header',
-      (WidgetTester tester) async {
+  testWidgets('the left-handed toggle is reflected in the header', (
+    WidgetTester tester,
+  ) async {
     await pumpApp(tester, desktop);
     expect(find.text('LEFT-HANDED'), findsNothing);
 
@@ -94,16 +171,9 @@ void main() {
     expect(find.text('LEFT-HANDED'), findsOneWidget);
   });
 
-  testWidgets('dot labels can be switched to degrees',
-      (WidgetTester tester) async {
-    await pumpApp(tester, desktop);
-    await tester.tap(find.text('Degrees'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('tapping the neck reports the position in the header',
-      (WidgetTester tester) async {
+  testWidgets('tapping the neck reports the position in the header', (
+    WidgetTester tester,
+  ) async {
     await pumpApp(tester, desktop);
     final Offset neckCenter = tester.getCenter(find.byType(CustomPaint).last);
     await tester.tapAt(neckCenter);
@@ -114,19 +184,22 @@ void main() {
   });
 
   group('FretboardController', () {
-    test('starts on A minor pentatonic in standard tuning', () {
+    test('starts on A Notes in standard tuning', () {
       final FretboardController controller = FretboardController();
-      expect(controller.selectionName, 'A Minor Pentatonic');
-      expect(controller.noteSet.noteSummary, 'A C D E G');
+      expect(controller.mode, SelectionMode.notes);
+      expect(controller.selectionName, 'A Notes');
+      expect(controller.noteSet.noteSummary, 'A A# B C C# D D# E F F# G G#');
+      expect(controller.chord, majorTriad);
       expect(controller.tuning.name, 'Standard');
-      expect(controller.fretboard.fretCount, 12);
+      expect(controller.fretboard.fretCount, 15);
     });
 
-    test('changing the root keeps the scale', () {
+    test('changing the root keeps notes mode', () {
       final FretboardController controller = FretboardController()
         ..root = const Note(Letter.c);
-      expect(controller.selectionName, 'C Minor Pentatonic');
-      expect(controller.noteSet.noteSummary, 'C Eb F G Bb');
+      expect(controller.mode, SelectionMode.notes);
+      expect(controller.selectionName, 'C Notes');
+      expect(controller.noteSet.noteSummary, 'C C# D D# E F F# G G# A A# B');
     });
 
     test('picking a chord switches the mode', () {
@@ -134,6 +207,113 @@ void main() {
         ..chord = dominantSeventh;
       expect(controller.mode, SelectionMode.chord);
       expect(controller.selectionName, 'A7');
+    });
+
+    test('changing the inversion renames the chord', () {
+      final FretboardController controller = FretboardController()
+        ..chord = minorTriad
+        ..inversion = 1;
+      expect(controller.selectionName, 'Am/C');
+      expect(controller.noteSet.noteSummary, 'C E A');
+    });
+
+    test('a smaller chord clamps an inversion it cannot play', () {
+      final FretboardController controller = FretboardController()
+        ..chord = dominantSeventh
+        ..inversion = 3
+        ..chord = minorTriad;
+      expect(controller.inversion, 2);
+      expect(controller.selectionName, 'Am/E');
+    });
+
+    test('a CAGED shape follows the current root', () {
+      final FretboardController controller = FretboardController()
+        ..caged = CagedShape.e;
+      expect(controller.cagedName, 'E shape');
+      expect(
+        controller.cagedWindows!.map(
+          (FretWindow window) => '${window.start}-${window.end}',
+        ),
+        <String>['5-7'],
+      );
+    });
+
+    test('A major mutes the low E even with every shape showing', () {
+      final FretboardController controller = FretboardController()
+        ..chord = majorTriad;
+      expect(controller.mutedStrings, <bool>[
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+      ]);
+    });
+
+    test('C major A shape mutes only the low E', () {
+      final FretboardController controller = FretboardController()
+        ..root = const Note(Letter.c)
+        ..chord = majorTriad
+        ..caged = CagedShape.a;
+      expect(controller.mutedStrings, <bool>[
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+      ]);
+    });
+
+    test('A major marks the muted low E even with every shape showing', () {
+      final FretboardController controller = FretboardController()
+        ..chord = majorTriad;
+      expect(controller.stringMarkers, <String?>[
+        'x',
+        '0',
+        null,
+        null,
+        null,
+        '0',
+      ]);
+    });
+
+    test('every muted string is marked with x', () {
+      final FretboardController controller = FretboardController()
+        ..root = const Note(Letter.d)
+        ..chord = majorTriad;
+      expect(controller.stringMarkers, <String?>[
+        'x',
+        'x',
+        '0',
+        null,
+        null,
+        null,
+      ]);
+
+      controller
+        ..root = const Note(Letter.c)
+        ..chord = powerChord
+        ..caged = CagedShape.d
+        ..inversion = 1;
+      expect(controller.stringMarkers[0], 'x');
+      expect(controller.stringMarkers[1], 'x');
+      expect(controller.stringMarkers[5], 'x');
+      expect(controller.mutesOpenString(0), isTrue);
+      expect(controller.mutesOpenString(1), isTrue);
+      expect(controller.mutesOpenString(5), isTrue);
+    });
+
+    test('notes mode highlights every pitch class', () {
+      final FretboardController controller = FretboardController();
+      expect(controller.selectionName, 'A Notes');
+      expect(controller.noteSet.kindLabel, 'Notes');
+      expect(controller.noteSet.noteSummary, 'A A# B C C# D D# E F F# G G#');
+      expect(
+        controller.fretboard.notesIn(controller.noteSet).length,
+        controller.fretboard.allNotes(controller.noteSet).length,
+      );
     });
 
     test('the note set is cached until the selection changes', () {
@@ -155,8 +335,11 @@ void main() {
 
     test('tapping the same position twice clears the readout', () {
       final FretboardController controller = FretboardController();
-      final FretboardNote note =
-          controller.fretboard.noteAt(0, 5, controller.noteSet);
+      final FretboardNote note = controller.fretboard.noteAt(
+        0,
+        5,
+        controller.noteSet,
+      );
       controller.focusedNote = note;
       expect(controller.focusedNote, isNotNull);
       controller.focusedNote = note;
@@ -165,8 +348,11 @@ void main() {
 
     test('changing the selection clears the readout', () {
       final FretboardController controller = FretboardController();
-      controller.focusedNote =
-          controller.fretboard.noteAt(0, 5, controller.noteSet);
+      controller.focusedNote = controller.fretboard.noteAt(
+        0,
+        5,
+        controller.noteSet,
+      );
       controller.scale = majorScale;
       expect(controller.focusedNote, isNull);
     });

@@ -35,8 +35,10 @@ void main() {
       const Note a = Note(Letter.a);
       expect(const Degree(3, -1).spellFrom(a).name, 'C');
       expect(const Degree(2, 1).spellFrom(a).name, 'B#');
-      expect(const Degree(3, -1).spellFrom(a).pitchClass,
-          const Degree(2, 1).spellFrom(a).pitchClass);
+      expect(
+        const Degree(3, -1).spellFrom(a).pitchClass,
+        const Degree(2, 1).spellFrom(a).pitchClass,
+      );
     });
 
     test('spelling keeps sharp keys sharp', () {

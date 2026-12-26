@@ -2,10 +2,20 @@ import 'package:flutter/foundation.dart';
 
 import '../music/music.dart';
 
-/// Whether the fretboard is showing a scale or a chord.
+/// Labels for chord inversions, indexed from root position.
+String inversionLabel(int inversion) => switch (inversion) {
+  0 => 'Root',
+  1 => '1st',
+  2 => '2nd',
+  3 => '3rd',
+  _ => '$inversion',
+};
+
+/// Whether the fretboard is showing a scale, a chord, or every note.
 enum SelectionMode {
-  scale('Scale'),
-  chord('Chord');
+  notes('Note'),
+  chord('Chord'),
+  scale('Scale');
 
   const SelectionMode(this.label);
 
@@ -16,13 +26,14 @@ enum SelectionMode {
 /// and how the neck is drawn.
 class FretboardController extends ChangeNotifier {
   Note _root = const Note(Letter.a);
-  SelectionMode _mode = SelectionMode.scale;
+  SelectionMode _mode = SelectionMode.notes;
   ScaleType _scale = minorPentatonicScale;
-  ChordType _chord = minorTriad;
+  ChordType _chord = majorTriad;
+  int _inversion = 0;
+  CagedShape? _caged;
   Tuning _tuning = standardTuning;
-  NoteLabel _labelStyle = NoteLabel.noteName;
   bool _leftHanded = false;
-  int _fretCount = 12;
+  int _fretCount = 15;
   FretboardNote? _focusedNote;
 
   NoteSet? _cachedNoteSet;
@@ -55,8 +66,120 @@ class FretboardController extends ChangeNotifier {
     if (identical(value, _chord) && _mode == SelectionMode.chord) return;
     _chord = value;
     _mode = SelectionMode.chord;
+    if (_inversion > _chord.maxInversion) _inversion = _chord.maxInversion;
     _invalidateSelection();
   }
+
+  /// Chord inversion, 0 for root position.
+  int get inversion => _inversion;
+  set inversion(int value) {
+    final int next = value.clamp(0, _chord.maxInversion);
+    if (next == _inversion && _mode == SelectionMode.chord) return;
+    _inversion = next;
+    _mode = SelectionMode.chord;
+    _invalidateSelection();
+  }
+
+  /// Selected CAGED shape, or null to show the whole neck.
+  CagedShape? get caged => _caged;
+
+  /// Shape used for the `x` and `0` string markers.
+  ///
+  /// A chosen CAGED shape wins. In chord mode with every shape showing, the
+  /// home shape for the root is used, so A major still marks the low E as `x`.
+  CagedShape? get markerShape {
+    if (_caged != null) return _caged;
+    if (_mode != SelectionMode.chord) return null;
+    return homeCagedShape(root: _root, tuning: _tuning, fretCount: _fretCount);
+  }
+
+  /// Voicing that decides which strings are muted or open in chord mode.
+  ChordVoicing? get activeVoicing {
+    if (_mode != SelectionMode.chord) return null;
+    final CagedShape? shape = markerShape;
+    if (shape == null) return null;
+    return chordVoicingFor(
+      root: _root,
+      chord: _chord,
+      shape: shape,
+      tuning: _tuning,
+      fretCount: _fretCount,
+      inversion: _inversion,
+    );
+  }
+
+  /// Marker drawn beside each string, or null when that string has none.
+  ///
+  /// A muted string always gets `x`, including a CAGED shape mute that the
+  /// voicing would otherwise fret.
+  List<String?> get stringMarkers {
+    final ChordVoicing? voicing = activeVoicing;
+    return <String?>[
+      for (int string = 0; string < fretboard.stringCount; string++)
+        if (mutesOpenString(string))
+          'x'
+        else if (voicing != null)
+          voicing.markerFor(string)
+        else
+          _scaleStringMarker(string),
+    ];
+  }
+
+  /// Whether [string] is muted and should show `x` instead of a note.
+  bool mutesOpenString(int string) {
+    if (_caged?.mutesString(string) ?? false) return true;
+    final ChordVoicing? voicing = activeVoicing;
+    if (voicing != null) return voicing.mutesString(string);
+    return markerShape?.mutesString(string) ?? false;
+  }
+
+  /// Strings the current chord or CAGED shape does not play.
+  ///
+  /// Chord mode follows the fingering, so an inversion that uses a normally
+  /// muted string is not marked. A CAGED shape in scale mode keeps that
+  /// shape's own mutes.
+  List<bool> get mutedStrings => <bool>[
+    for (int string = 0; string < fretboard.stringCount; string++)
+      stringIsMuted(string),
+  ];
+
+  bool stringIsMuted(int string) {
+    if (_mode == SelectionMode.notes) return false;
+    final ChordVoicing? voicing = activeVoicing;
+    if (voicing != null) return voicing.mutesString(string);
+    return _caged?.mutesString(string) ?? false;
+  }
+
+  String? _scaleStringMarker(int string) {
+    if (markerShape?.mutesString(string) ?? false) return 'x';
+    final FretboardNote open = fretboard.noteAt(string, 0, noteSet);
+    if (!open.isInSet) return null;
+    if (!fretInWindows(0, cagedWindows)) return null;
+    return '0';
+  }
+
+  set caged(CagedShape? value) {
+    if (value == _caged) return;
+    _caged = value;
+    _focusedNote = null;
+    notifyListeners();
+  }
+
+  /// Fret windows for the selected CAGED shape, or null when every fret is
+  /// shown.
+  List<FretWindow>? get cagedWindows =>
+      _caged?.windowsFor(root: _root, tuning: _tuning, fretCount: _fretCount);
+
+  bool fretInCaged(int fret) => fretInWindows(fret, cagedWindows);
+
+  /// Frets where the selected CAGED shape is barred, empty for an open shape.
+  List<int> get cagedBarreFrets =>
+      _caged?.barreFretsFor(
+        root: _root,
+        tuning: _tuning,
+        fretCount: _fretCount,
+      ) ??
+      const <int>[];
 
   Tuning get tuning => _tuning;
   set tuning(Tuning value) {
@@ -64,13 +187,6 @@ class FretboardController extends ChangeNotifier {
     _tuning = value;
     _cachedFretboard = null;
     _focusedNote = null;
-    notifyListeners();
-  }
-
-  NoteLabel get labelStyle => _labelStyle;
-  set labelStyle(NoteLabel value) {
-    if (value == _labelStyle) return;
-    _labelStyle = value;
     notifyListeners();
   }
 
@@ -105,9 +221,10 @@ class FretboardController extends ChangeNotifier {
 
   /// The notes currently highlighted, rebuilt only when the selection changes.
   NoteSet get noteSet => _cachedNoteSet ??= switch (_mode) {
-        SelectionMode.scale => NoteSet.scale(_root, _scale),
-        SelectionMode.chord => NoteSet.chord(_root, _chord),
-      };
+    SelectionMode.scale => NoteSet.scale(_root, _scale),
+    SelectionMode.chord => NoteSet.chord(_root, _chord, inversion: _inversion),
+    SelectionMode.notes => NoteSet.notes(_root),
+  };
 
   Fretboard get fretboard =>
       _cachedFretboard ??= Fretboard(tuning: _tuning, fretCount: _fretCount);
@@ -117,9 +234,19 @@ class FretboardController extends ChangeNotifier {
 
   /// Longer name of the chord quality or scale, for the picker button.
   String get selectionTypeName => switch (_mode) {
-        SelectionMode.scale => _scale.name,
-        SelectionMode.chord => _chord.name,
-      };
+    SelectionMode.scale => _scale.name,
+    SelectionMode.chord => _chord.name,
+    SelectionMode.notes => 'All notes',
+  };
+
+  /// Short label for the CAGED picker, such as `All shapes` or `E shape`.
+  String get cagedName => _caged?.name ?? 'All shapes';
+
+  /// Inversion labels offered for the current chord.
+  List<String> get inversionLabels => <String>[
+    for (int index = 0; index <= _chord.maxInversion; index++)
+      inversionLabel(index),
+  ];
 
   void _invalidateSelection() {
     _cachedNoteSet = null;

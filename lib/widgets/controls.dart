@@ -28,15 +28,45 @@ class ControlPanel extends StatelessWidget {
         const SectionLabel('Root note'),
         const SizedBox(height: 8),
         _RootNotePicker(controller: controller),
+        if (controller.mode != SelectionMode.notes) ...<Widget>[
+          const SizedBox(height: 16),
+          SectionLabel(
+            controller.mode == SelectionMode.scale ? 'Scale' : 'Chord',
+          ),
+          const SizedBox(height: 8),
+          PickerTile(
+            title: controller.selectionTypeName,
+            subtitle: controller.noteSet.degreeSummary,
+            onTap: () => controller.mode == SelectionMode.scale
+                ? showScalePicker(context, controller)
+                : showChordPicker(context, controller),
+          ),
+        ],
+        if (controller.mode == SelectionMode.chord) ...<Widget>[
+          const SizedBox(height: 16),
+          const SectionLabel('Inversion'),
+          const SizedBox(height: 8),
+          SegmentedToggle<int>(
+            values: <int>[
+              for (
+                int index = 0;
+                index <= controller.chord.maxInversion;
+                index++
+              )
+                index,
+            ],
+            selected: controller.inversion,
+            labelOf: inversionLabel,
+            onChanged: (int value) => controller.inversion = value,
+          ),
+        ],
         const SizedBox(height: 16),
-        SectionLabel(controller.mode == SelectionMode.scale ? 'Scale' : 'Chord'),
+        const SectionLabel('CAGED'),
         const SizedBox(height: 8),
         PickerTile(
-          title: controller.selectionTypeName,
-          subtitle: controller.noteSet.degreeSummary,
-          onTap: () => controller.mode == SelectionMode.scale
-              ? showScalePicker(context, controller)
-              : showChordPicker(context, controller),
+          title: controller.cagedName,
+          subtitle: _cagedSubtitle(controller),
+          onTap: () => showCagedPicker(context, controller),
         ),
         const SizedBox(height: 16),
         const SectionLabel('Tuning'),
@@ -47,19 +77,21 @@ class ControlPanel extends StatelessWidget {
           onTap: () => showTuningPicker(context, controller),
         ),
         const SizedBox(height: 16),
-        const SectionLabel('Dot labels'),
-        const SizedBox(height: 8),
-        SegmentedToggle<NoteLabel>(
-          values: NoteLabel.values,
-          selected: controller.labelStyle,
-          labelOf: (NoteLabel style) => style.label,
-          onChanged: (NoteLabel style) => controller.labelStyle = style,
-        ),
-        const SizedBox(height: 16),
         _LeftHandedSwitch(controller: controller),
       ],
     );
   }
+}
+
+String _cagedSubtitle(FretboardController controller) {
+  final CagedShape? shape = controller.caged;
+  if (shape == null) return 'Five shapes across the neck';
+  return cagedPositionSummary(
+    shape: shape,
+    root: controller.root,
+    tuning: controller.tuning,
+    fretCount: controller.fretboard.fretCount,
+  );
 }
 
 class _RootNotePicker extends StatelessWidget {

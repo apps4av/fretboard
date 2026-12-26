@@ -33,7 +33,8 @@ class Degree {
   /// Semitones above the root, which may exceed an octave for compound
   /// degrees.
   int get semitonesFromRoot {
-    final int base = _majorScaleSemitones[number] ??
+    final int base =
+        _majorScaleSemitones[number] ??
         (throw ArgumentError.value(number, 'number', 'Unsupported degree'));
     return base + alteration;
   }

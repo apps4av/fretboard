@@ -39,8 +39,9 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _buildPortrait(BoxConstraints constraints) {
-    final double panelHeight =
-        (constraints.maxHeight * 0.33).clamp(215.0, 300.0).toDouble();
+    final double panelHeight = (constraints.maxHeight * 0.33)
+        .clamp(215.0, 300.0)
+        .toDouble();
 
     return Column(
       children: <Widget>[
@@ -55,9 +56,7 @@ class HomeScreen extends StatelessWidget {
           height: panelHeight,
           decoration: const BoxDecoration(
             color: FretboardColors.surface,
-            border: Border(
-              top: BorderSide(color: FretboardColors.border),
-            ),
+            border: Border(top: BorderSide(color: FretboardColors.border)),
             borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
           ),
           child: ControlPanel(controller: controller),
@@ -67,8 +66,9 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _buildLandscape(BoxConstraints constraints) {
-    final double panelWidth =
-        (constraints.maxWidth * 0.28).clamp(250.0, 330.0).toDouble();
+    final double panelWidth = (constraints.maxWidth * 0.28)
+        .clamp(250.0, 330.0)
+        .toDouble();
 
     return Row(
       children: <Widget>[
@@ -76,9 +76,7 @@ class HomeScreen extends StatelessWidget {
           width: panelWidth,
           decoration: const BoxDecoration(
             color: FretboardColors.surface,
-            border: Border(
-              right: BorderSide(color: FretboardColors.border),
-            ),
+            border: Border(right: BorderSide(color: FretboardColors.border)),
           ),
           child: ControlPanel(controller: controller),
         ),
@@ -141,6 +139,30 @@ class _Header extends StatelessWidget {
                         letterSpacing: 1.4,
                       ),
                     ),
+                    if (controller.caged != null) ...<Widget>[
+                      const SizedBox(width: 8),
+                      Text(
+                        controller.caged!.name.toUpperCase(),
+                        style: const TextStyle(
+                          color: FretboardColors.textMuted,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.4,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        controller.cagedBarreFrets.isEmpty
+                            ? 'OPEN SHAPE'
+                            : 'BARRE ${controller.cagedBarreFrets.join(', ')}',
+                        style: const TextStyle(
+                          color: FretboardColors.root,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.4,
+                        ),
+                      ),
+                    ],
                     if (controller.leftHanded) ...<Widget>[
                       const SizedBox(width: 8),
                       const Text(
@@ -168,9 +190,7 @@ class _Header extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  focused != null
-                      ? _focusDescription(focused)
-                      : '${noteSet.noteSummary}   ·   ${noteSet.degreeSummary}',
+                  _detail(noteSet, focused),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -186,40 +206,57 @@ class _Header extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          _Legend(kindLabel: noteSet.kindLabel),
+          _Legend(
+            kindLabel: noteSet.kindLabel,
+            showBass: noteSet.bassPitchClass != null,
+          ),
         ],
       ),
     );
   }
 
+  String _detail(NoteSet noteSet, FretboardNote? focused) {
+    if (focused != null) return _focusDescription(focused);
+    return '${noteSet.noteSummary}   ·   ${noteSet.degreeSummary}';
+  }
+
   /// Describes a tapped position, such as `String 6, fret 5 · A · root`.
   String _focusDescription(FretboardNote note) {
-    final int stringNumber = controller.fretboard.stringCount - note.stringIndex;
+    final int stringNumber =
+        controller.fretboard.stringCount - note.stringIndex;
     final String position = note.isOpenString
         ? 'String $stringNumber open'
         : 'String $stringNumber, fret ${note.fret}';
     final String role = note.isRoot
         ? 'root'
+        : note.isBass
+        ? 'bass'
         : note.isInSet
-            ? 'degree ${note.degree!.label}'
-            : 'outside the ${controller.noteSet.kindLabel.toLowerCase()}';
+        ? 'degree ${note.degree!.label}'
+        : 'outside the ${controller.noteSet.kindLabel.toLowerCase()}';
     return '$position   ·   ${note.spelledNote.name}${note.pitch.octave}   ·   $role';
   }
 }
 
 class _Legend extends StatelessWidget {
-  const _Legend({required this.kindLabel});
+  const _Legend({required this.kindLabel, required this.showBass});
 
   final String kindLabel;
+  final bool showBass;
 
   @override
   Widget build(BuildContext context) {
+    final String toneLabel = kindLabel == 'Notes' ? 'Note' : '$kindLabel tone';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: <Widget>[
         const _LegendRow(color: FretboardColors.root, label: 'Root'),
+        if (showBass) ...<Widget>[
+          const SizedBox(height: 5),
+          const _LegendRow(color: FretboardColors.bass, label: 'Bass'),
+        ],
         const SizedBox(height: 5),
-        _LegendRow(color: FretboardColors.accent, label: '$kindLabel tone'),
+        _LegendRow(color: FretboardColors.accent, label: toneLabel),
       ],
     );
   }
@@ -243,10 +280,7 @@ class _LegendRow extends StatelessWidget {
             color: color,
             shape: BoxShape.circle,
             boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: color.withValues(alpha: 0.45),
-                blurRadius: 5,
-              ),
+              BoxShadow(color: color.withValues(alpha: 0.45), blurRadius: 5),
             ],
           ),
         ),

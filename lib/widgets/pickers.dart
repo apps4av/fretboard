@@ -43,6 +43,30 @@ Future<void> showChordPicker(
   );
 }
 
+Future<void> showCagedPicker(
+  BuildContext context,
+  FretboardController controller,
+) {
+  return _showPickerSheet<CagedShape?>(
+    context: context,
+    title: 'CAGED',
+    items: <CagedShape?>[null, ...allCagedShapes],
+    groupOf: (CagedShape? shape) => shape == null ? 'Neck' : 'Shapes',
+    titleOf: (CagedShape? shape) => shape?.name ?? 'All shapes',
+    subtitleOf: (CagedShape? shape) {
+      if (shape == null) return 'Show every position on the neck';
+      return cagedPositionSummary(
+        shape: shape,
+        root: controller.root,
+        tuning: controller.tuning,
+        fretCount: controller.fretboard.fretCount,
+      );
+    },
+    isSelected: (CagedShape? shape) => shape == controller.caged,
+    onSelected: (CagedShape? shape) => controller.caged = shape,
+  );
+}
+
 Future<void> showTuningPicker(
   BuildContext context,
   FretboardController controller,
@@ -86,29 +110,38 @@ Future<void> _showPickerSheet<T>({
       for (final T item in items) {
         final String group = groupOf(item);
         if (group != lastGroup) {
-          rows.add(Padding(
-            padding: EdgeInsets.fromLTRB(20, lastGroup == null ? 6 : 18, 20, 6),
-            child: Text(
-              group.toUpperCase(),
-              style: const TextStyle(
-                color: FretboardColors.textMuted,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.1,
+          rows.add(
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                lastGroup == null ? 6 : 18,
+                20,
+                6,
+              ),
+              child: Text(
+                group.toUpperCase(),
+                style: const TextStyle(
+                  color: FretboardColors.textMuted,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
+                ),
               ),
             ),
-          ));
+          );
           lastGroup = group;
         }
-        rows.add(_PickerRow(
-          title: titleOf(item),
-          subtitle: subtitleOf(item),
-          selected: isSelected(item),
-          onTap: () {
-            onSelected(item);
-            Navigator.of(sheetContext).pop();
-          },
-        ));
+        rows.add(
+          _PickerRow(
+            title: titleOf(item),
+            subtitle: subtitleOf(item),
+            selected: isSelected(item),
+            onTap: () {
+              onSelected(item);
+              Navigator.of(sheetContext).pop();
+            },
+          ),
+        );
       }
 
       return SafeArea(

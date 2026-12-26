@@ -12,6 +12,7 @@ class FretboardNote {
     required this.pitch,
     required this.spelledNote,
     this.degree,
+    this.isBass = false,
   });
 
   /// Index into the tuning's strings, 0 for the lowest-sounding string.
@@ -32,16 +33,20 @@ class FretboardNote {
 
   bool get isInSet => degree != null;
 
-  bool get isRoot => degree != null && degree!.number == 1 && degree!.alteration == 0;
+  /// True when this position sounds the inverted bass of the current chord.
+  final bool isBass;
+
+  bool get isRoot =>
+      degree != null && degree!.number == 1 && degree!.alteration == 0;
 
   bool get isOpenString => fret == 0;
 
   /// The text shown on the dot for the given label style.
   String label(NoteLabel style) => switch (style) {
-        NoteLabel.none => '',
-        NoteLabel.noteName => spelledNote.name,
-        NoteLabel.degree => degree?.label ?? '',
-      };
+    NoteLabel.none => '',
+    NoteLabel.noteName => spelledNote.name,
+    NoteLabel.degree => degree?.label ?? '',
+  };
 
   @override
   String toString() =>
@@ -68,12 +73,12 @@ const Set<int> doubleInlayFrets = <int>{12, 24};
 /// A neck with a tuning and a fret count, which maps a [NoteSet] onto
 /// positions.
 class Fretboard {
-  const Fretboard({required this.tuning, this.fretCount = 12});
+  const Fretboard({required this.tuning, this.fretCount = 15});
 
   final Tuning tuning;
 
-  /// Number of frets past the nut, so 12 gives frets 0 through 12 — one full
-  /// octave, where every shape repeats.
+  /// Number of frets past the nut, so 15 gives frets 0 through 15 — an octave
+  /// plus a few frets, enough to see the next CAGED shape start.
   final int fretCount;
 
   int get stringCount => tuning.stringCount;
@@ -87,20 +92,20 @@ class Fretboard {
       pitch: pitch,
       spelledNote: set?.noteFor(pitch.pitchClass) ?? pitch.note,
       degree: degree,
+      isBass: set?.isBass(pitch.pitchClass) ?? false,
     );
   }
 
   /// Every position on the neck, including open strings.
   List<FretboardNote> allNotes(NoteSet? set) => <FretboardNote>[
-        for (int string = 0; string < stringCount; string++)
-          for (int fret = 0; fret <= fretCount; fret++)
-            noteAt(string, fret, set),
-      ];
+    for (int string = 0; string < stringCount; string++)
+      for (int fret = 0; fret <= fretCount; fret++) noteAt(string, fret, set),
+  ];
 
   /// Only the positions that belong to [set].
-  List<FretboardNote> notesIn(NoteSet set) => allNotes(set)
-      .where((FretboardNote note) => note.isInSet)
-      .toList(growable: false);
+  List<FretboardNote> notesIn(NoteSet set) => allNotes(
+    set,
+  ).where((FretboardNote note) => note.isInSet).toList(growable: false);
 
   /// The lowest fret at or above [minimumFret] where [set]'s root is playable
   /// on the lowest string, which is where a player usually starts a shape.

@@ -22,11 +22,12 @@ class FretboardGeometry {
   final int fretCount;
   final bool leftHanded;
 
-  /// Room along the top of the neck for the fret numbers.
-  double get numberLane => 22;
+  /// Room along the top of the neck for the fret numbers and the degree
+  /// sitting above each high-E note.
+  double get numberLane => 38;
 
   /// Room before the nut for the open-string notes.
-  double get openLane => 38;
+  double get openLane => 58;
 
   /// The size of the canvas across the strings.
   double get neckBreadth => math.max(1, size.height - numberLane);
@@ -43,8 +44,8 @@ class FretboardGeometry {
 
   /// Real fret spacing shrinks geometrically, which leaves the top frets
   /// narrow. Blending a little uniform spacing in keeps the taper of a real
-  /// neck while leaving room for a labelled dot at the twelfth fret.
-  static const double _uniformBlend = 0.2;
+  /// neck while leaving room for a labelled dot and its degree at the top.
+  static const double _uniformBlend = 0.28;
 
   /// Position of fret wire [fret] along the neck, where 0 is the nut and 1 is
   /// the last fret.
@@ -78,6 +79,14 @@ class FretboardGeometry {
   double stringCoordinate(int stringIndex) {
     final double offset = _stringMargin + stringIndex * stringSpacing;
     return numberLane + (neckBreadth - offset);
+  }
+
+  /// Where the mute `x` sits, at the outer edge of the open lane so it stays
+  /// clear of the open-string note.
+  Offset muteMarkerCenter(int stringIndex) {
+    final double y = stringCoordinate(stringIndex);
+    const double inset = 12;
+    return Offset(leftHanded ? size.width - inset : inset, y);
   }
 
   /// The center of the dot for a note, with fret 0 placed before the nut.

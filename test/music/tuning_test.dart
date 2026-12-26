@@ -10,10 +10,7 @@ void main() {
 
     test('drop D lowers only the sixth string', () {
       expect(dropDTuning.strings.first.toString(), 'D2');
-      expect(
-        dropDTuning.strings.sublist(1),
-        standardTuning.strings.sublist(1),
-      );
+      expect(dropDTuning.strings.sublist(1), standardTuning.strings.sublist(1));
     });
 
     test('half step down is standard minus one semitone on every string', () {
@@ -29,20 +26,21 @@ void main() {
       final Set<int> pitchClasses = openGTuning.strings
           .map((Pitch pitch) => pitch.pitchClass)
           .toSet();
-      final Set<int> gMajor = NoteSet.chord(const Note(Letter.g), majorTriad)
-          .notes
-          .map((Note note) => note.pitchClass)
-          .toSet();
+      final Set<int> gMajor = NoteSet.chord(
+        const Note(Letter.g),
+        majorTriad,
+      ).notes.map((Note note) => note.pitchClass).toSet();
       expect(pitchClasses, gMajor);
     });
 
     test('open D sounds a D major triad across the open strings', () {
-      final Set<int> pitchClasses =
-          openDTuning.strings.map((Pitch pitch) => pitch.pitchClass).toSet();
-      final Set<int> dMajor = NoteSet.chord(const Note(Letter.d), majorTriad)
-          .notes
-          .map((Note note) => note.pitchClass)
+      final Set<int> pitchClasses = openDTuning.strings
+          .map((Pitch pitch) => pitch.pitchClass)
           .toSet();
+      final Set<int> dMajor = NoteSet.chord(
+        const Note(Letter.d),
+        majorTriad,
+      ).notes.map((Note note) => note.pitchClass).toSet();
       expect(pitchClasses, dMajor);
     });
 
@@ -73,10 +71,7 @@ void main() {
           standardTuning.strings[string + 1].midi,
         );
       }
-      expect(
-        standardTuning.pitchAt(3, 4).midi,
-        standardTuning.strings[4].midi,
-      );
+      expect(standardTuning.pitchAt(3, 4).midi, standardTuning.strings[4].midi);
     });
 
     test('drop D puts a power chord under one finger', () {
@@ -93,8 +88,9 @@ void main() {
     });
 
     test('every tuning has a distinct name', () {
-      final Set<String> names =
-          allTunings.map((Tuning tuning) => tuning.name).toSet();
+      final Set<String> names = allTunings
+          .map((Tuning tuning) => tuning.name)
+          .toSet();
       expect(names.length, allTunings.length);
     });
   });
