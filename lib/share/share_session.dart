@@ -80,7 +80,7 @@ class ShareSession extends ChangeNotifier {
 
     final String? code = normalizeShareCode(rawCode);
     if (code == null) {
-      _setError('Enter the 6-character code.');
+      _setError('Enter the 4-letter code.');
       throw FormatException(_error!);
     }
 

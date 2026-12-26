@@ -10,20 +10,22 @@ import 'package:fretboard/state/fretboard_controller.dart';
 
 void main() {
   group('share codes', () {
-    test('are six characters from the readable alphabet', () {
+    test('are four random letters', () {
       final String code = generateShareCode();
       expect(code.length, shareCodeLength);
       expect(normalizeShareCode(code), code);
+      expect(RegExp(r'^[A-Z]{4}$').hasMatch(code), isTrue);
     });
 
     test('ignore spaces, dashes and case', () {
-      expect(normalizeShareCode('k7m-2qp'), 'K7M2QP');
-      expect(normalizeShareCode('K7M 2QP'), 'K7M2QP');
+      expect(normalizeShareCode('km-qp'), 'KMQP');
+      expect(normalizeShareCode('KM QP'), 'KMQP');
     });
 
-    test('reject ambiguous or short input', () {
+    test('reject digits or the wrong length', () {
       expect(normalizeShareCode('ABC'), isNull);
-      expect(normalizeShareCode('ABC10O'), isNull);
+      expect(normalizeShareCode('AB12'), isNull);
+      expect(normalizeShareCode('ABCDE'), isNull);
     });
   });
 

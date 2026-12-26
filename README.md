@@ -38,7 +38,7 @@ Live web app: [https://apps4av.github.io/fretboard/](https://apps4av.github.io/f
   sharing, the marks travel with every other change.
 - **Responsive.** Portrait stacks the controls under the neck; landscape and
   desktop move them into a side panel so the neck gets the full width.
-- **Share a screen.** In a browser, one person generates a 6-character code
+- **Share a screen.** In a browser, one person generates a 4-letter code
   and the other types it in. After that the two screens stay in sync: either
   person can change the root, scale, chord, CAGED shape, tuning or tapped
   note, and the other sees the same change. The browsers talk directly to

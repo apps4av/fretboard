@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../share/share_code.dart';
 import '../share/share_session.dart';
 import '../theme.dart';
 import 'controls.dart';
@@ -193,7 +194,7 @@ class _SharePanelState extends State<SharePanel> {
           TextField(
             controller: _codeController,
             textCapitalization: TextCapitalization.characters,
-            maxLength: 6,
+            maxLength: shareCodeLength,
             style: const TextStyle(
               color: FretboardColors.textPrimary,
               fontWeight: FontWeight.w700,
