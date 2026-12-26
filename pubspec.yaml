@@ -1,5 +1,5 @@
 name: fretboard
-description: "A new Flutter project."
+description: "Interactive guitar fretboard visualizer for scales, chords, and CAGED positions."
 publish_to: 'none'
 version: 0.1.0
 

@@ -7,6 +7,8 @@ number sits beside each note, and the roots are picked out in gold.
 
 Phone first, for iOS and Android, and it runs in a desktop browser too.
 
+Live web app: [https://apps4av.github.io/fretboard/](https://apps4av.github.io/fretboard/)
+
 ## What it does
 
 - **A neck drawn to scale.** Six strings and 15 frets, laid out side on with the
@@ -70,6 +72,8 @@ To serve a web build locally:
 flutter build web
 python3 -m http.server 8080 --directory build/web
 ```
+
+Pushes to `master` build the web app and publish it to GitHub Pages.
 
 ## Tests
 
